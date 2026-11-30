@@ -53,3 +53,13 @@ Zaxira `~/zaxira/buyurtmalar-YYYY-MM-DD.sql.gz` ga saqlanadi va Telegram'ga (`TE
 ```
 gunzip -c buyurtmalar-YYYY-MM-DD.sql.gz | psql -h localhost -U FOYDALANUVCHI BAZA
 ```
+
+## Admin panel, menyu va filial QR-kodlari (faqat hostingda)
+
+Hostingda menyu PostgreSQL'dagi `menyu` jadvalida saqlanadi (birinchi ulanishda o'zi yaratiladi va saytdagi hozirgi 3 ta mahsulot bilan to'ldiriladi). Sayt ochilganda menyuni `/.netlify/functions/menyu` dan oladi; olib bo'lmasa (masalan Netlify'da) `index.html` dagi yozilgan menyu ko'rinadi. Buyurtma narxlari brauzerdan emas, bazadagi menyudan olinadi.
+
+1. *Setup Node.js App* → *Environment variables* ga qo'shing:
+   - `ADMIN_PAROL` — admin paroli, **kamida 10 ta belgi** (bo'lmasa yoki qisqa bo'lsa, admin sahifa yopiq turadi).
+2. **«Установить NPM пакеты»** (*Run NPM Install*) tugmasini bosing (`qrcode` paketi o'rnatiladi), so'ng *Restart*.
+3. Admin sahifa: `https://DOMEN/admin` — narxlar, «Tugadi / Bor», tahrirlash, o'chirish, yangi mahsulot. Kirish 30 kun saqlanadi; `ADMIN_PAROL` o'zgartirilsa, barcha kirishlar bekor bo'ladi. Bitta IP'dan 15 daqiqada 5 marta noto'g'ri parol kiritilsa, kirish vaqtincha to'xtatiladi.
+4. **Filial QR-kodlari:** admin sahifadagi «Filial QR-kodlari» bo'limiga filiallar sonini kiriting → chop etishga tayyor sahifa ochiladi (A4 varaqqa 6 tadan). Har bir QR `https://DOMEN/?filial=N` ni ochadi; savatda va buyurtma oynasida «🪑 Filial N» ko'rinadi, Telegram xabarida ham shu qator bo'ladi va buyurtma bazaga filial raqami bilan yoziladi.

@@ -6,13 +6,18 @@
 const db = require('../lib/db');
 
 // Narxlar serverda saqlanadi — mijoz yuborgan summaga ishonilmaydi.
+// Hostingda (PostgreSQL) narxlar "menyu" jadvalidan olinadi; bu ro'yxat Netlify uchun
+// va baza javob bermaganda zaxira sifatida ishlatiladi.
 const PRODUCTS = {
   '5': { name: '5 L ichimlik suvi', price: 7000 },
   '10': { name: '10 L ichimlik suvi', price: 11000 },
   '19': { name: '19 L ichimlik suvi', price: 12000 },
 };
 const MAX_BODY = 4000;
+const MAX_BODY_DB = 12000; // hostingda savatda 30 tagacha mahsulot bo'lishi mumkin
 const MAX_QTY = 100;
+const MAX_ITEMS_DB = 30; // hostingda menyu kattaroq bo'lishi mumkin
+const MAX_PRICE = 10000000;
 const RATE_WINDOW = 60 * 1000;
 const RATE_MAX = 3;
 
@@ -36,6 +41,8 @@ const json = (status, data) => ({
 const clean = (v) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '');
 const som = (n) => n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' so‘m';
 
+const productByName = (name) => Object.keys(PRODUCTS).find((id) => PRODUCTS[id].name === clean(name));
+
 function phoneOk(v) {
   const d = v.replace(/\D/g, '');
   return /^[+\d\s()\-]+$/.test(v) && (d.length === 9 || (d.length === 12 && d.startsWith('998')));
@@ -49,7 +56,7 @@ exports.handler = async (event) => {
   if (!token || !chatId) return json(500, { ok: false, error: 'Server sozlanmagan.' });
 
   const raw = event.body || '';
-  if (!raw || raw.length > MAX_BODY) return json(400, { ok: false, error: 'So‘rov noto‘g‘ri.' });
+  if (!raw || raw.length > (db.usingPostgres ? MAX_BODY_DB : MAX_BODY)) return json(400, { ok: false, error: 'So‘rov noto‘g‘ri.' });
 
   let data;
   try {
@@ -76,20 +83,73 @@ exports.handler = async (event) => {
     return json(400, { ok: false, error: 'Ma’lumotlarni ishlatishga rozilik berilmagan.' });
   }
 
-  if (!Array.isArray(data.items) || !data.items.length || data.items.length > 3) {
+  // Filial (stol QR-kodi orqali ?filial=N) — ixtiyoriy, 1–99.
+  let filial = null;
+  if (data.filial !== undefined && data.filial !== null && data.filial !== '') {
+    const f = Number(data.filial);
+    if (!Number.isInteger(f) || f < 1 || f > 99) return json(400, { ok: false, error: 'Filial raqami noto‘g‘ri.' });
+    filial = f;
+  }
+
+  const maxItems = db.usingPostgres ? MAX_ITEMS_DB : 3;
+  if (!Array.isArray(data.items) || !data.items.length || data.items.length > maxItems) {
     return json(400, { ok: false, error: 'Savat bo‘sh.' });
   }
+
+  // Hostingda narxlar bazadagi menyudan olinadi (nomi bo'yicha). Baza javob bermasa — buyurtma
+  // baribir yuboriladi, lekin xabarda narxlar tekshirilmagani yoziladi.
+  let menu = null;
+  let unchecked = false;
+  if (db.usingPostgres) {
+    try {
+      menu = await db.getMenu({ fresh: true });
+    } catch (err) {
+      console.error('Menyuni olib bo‘lmadi (narxlar tekshirilmaydi):', err.message);
+      unchecked = true;
+    }
+  }
+
   const seen = new Set();
   const lines = [];
   const dbItems = [];
   let total = 0;
   for (const it of data.items) {
-    const p = PRODUCTS[it && it.id];
     const qty = Number(it && it.qty);
-    if (!p || seen.has(it.id) || !Number.isInteger(qty) || qty < 1 || qty > MAX_QTY) {
+    if (!it || typeof it !== 'object' || !Number.isInteger(qty) || qty < 1 || qty > MAX_QTY) {
       return json(400, { ok: false, error: 'Savat noto‘g‘ri.' });
     }
-    seen.add(it.id);
+    let p;
+    let key;
+    if (menu) {
+      const nomi = clean(it.name);
+      const m = menu.find((row) => row.nomi === nomi);
+      if (!m || !m.mavjud) {
+        return json(400, { ok: false, error: 'Savatdagi mahsulot menyuda yo‘q yoki tugagan.' });
+      }
+      p = { name: m.nomi, price: m.narx };
+      key = `m:${m.id}`;
+    } else if (unchecked && !PRODUCTS[it.id] && !productByName(it.name)) {
+      // Baza javob bermadi va mahsulot standart uchtasidan emas — brauzer yuborgan nom va narx.
+      const nomi = clean(it.name);
+      const price = Number(it.price);
+      if (nomi.length < 1 || nomi.length > 100 || !Number.isInteger(price) || price < 0 || price > MAX_PRICE) {
+        return json(400, { ok: false, error: 'Savat noto‘g‘ri.' });
+      }
+      p = { name: nomi, price };
+      key = `n:${nomi}`;
+    } else if (unchecked && !PRODUCTS[it.id]) {
+      // Baza javob bermadi: standart mahsulot nomi bo'yicha (narx — yuqoridagi ro'yxatdan).
+      const id = productByName(it.name);
+      p = PRODUCTS[id];
+      key = `p:${id}`;
+    } else {
+      p = PRODUCTS[it.id];
+      key = `p:${it.id}`;
+    }
+    if (!p || seen.has(key)) {
+      return json(400, { ok: false, error: 'Savat noto‘g‘ri.' });
+    }
+    seen.add(key);
     const sum = qty * p.price;
     total += sum;
     dbItems.push({ nomi: p.name, miqdor: qty, narx: p.price, summa: sum });
@@ -105,11 +165,14 @@ exports.handler = async (event) => {
     suvlar: dbItems,
     jami: total,
     rozilik: true,
+    filial,
   });
 
   // 2) So'ng Telegram'ga yuboramiz
   const text = [
     '🆕 Yangi buyurtma (Aqualife-Denov)',
+    ...(filial ? [`🪑 Filial ${filial}`] : []),
+    ...(unchecked ? ['⚠️ Narxlar tekshirilmadi (baza javob bermadi)'] : []),
     '',
     ...lines,
     '',
