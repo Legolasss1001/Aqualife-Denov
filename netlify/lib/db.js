@@ -1,4 +1,5 @@
-// Buyurtmalar bazasi bilan ishlovchi umumiy modul (order, telegram, kochirish, zaxira uchun).
+// Buyurtmalar va menyu bazasi bilan ishlovchi umumiy modul (order, telegram, kochirish, zaxira, menyu, admin uchun).
+// Menyu ("menyu" jadvali) va buyurtmalardagi "filial" ustuni faqat hostingdagi PostgreSQL'da bor.
 // netlify/functions ichida emas — aks holda Netlify uni alohida funksiya qilib qo'yadi.
 //
 // Qaysi baza ishlatiladi:
@@ -12,6 +13,10 @@
 'use strict';
 
 const TABLE = 'buyurtmalar';
+const MENU = 'menyu';
+const TOIFALAR = ['5L suvlar', '10L suvlar', '19L suvlar'];
+const BELGILAR = ['Xit', 'Firma'];
+const MENU_CACHE_MS = 60 * 1000;
 const PAGE = 1000;
 const SUPABASE_TIMEOUT = 8000;
 
@@ -65,10 +70,62 @@ create table if not exists ${TABLE} (
   rozilik    boolean not null check (rozilik)
 )`;
 
-// Birinchi ulanishda jadvalni yaratadi (bir marta; xato bo'lsa keyingi safar qayta urinadi).
+const ADD_FILIAL = `alter table ${TABLE} add column if not exists filial smallint check (filial between 1 and 99)`;
+
+const CREATE_MENU = `
+create table if not exists ${MENU} (
+  id          bigint generated always as identity primary key,
+  nomi        text    not null unique,
+  tavsif      text,
+  toifa       text    not null check (toifa in ('5L suvlar', '10L suvlar', '19L suvlar')),
+  narx        integer not null check (narx >= 0),
+  narx_matn   text,
+  belgi       text    check (belgi in ('Xit', 'Firma')),
+  mavjud      boolean not null default true,
+  tartib      integer not null default 0,
+  yangilangan timestamptz not null default now()
+)`;
+
+// index.html dagi hozirgi menyu (kartochkalar tartibida: 5 L, 19 L, 10 L).
+// Narx matni bo'sh — sahifada narx o'zi «7 000 so'm» ko'rinishida chiqadi (hozirgidek).
+const MENU_SEED = [
+  { nomi: '5 L ichimlik suvi', tavsif: 'Qadoqlangan ichimlik suvi', toifa: '5L suvlar', narx: 7000, belgi: null, tartib: 1 },
+  { nomi: '19 L ichimlik suvi', tavsif: 'Qadoqlangan ichimlik suvi', toifa: '19L suvlar', narx: 12000, belgi: 'Xit', tartib: 2 },
+  { nomi: '10 L ichimlik suvi', tavsif: 'Qadoqlangan ichimlik suvi', toifa: '10L suvlar', narx: 11000, belgi: null, tartib: 3 },
+];
+
+// Jadvallarni yaratadi, "filial" ustunini qo'shadi va menyu bo'sh bo'lsa uni to'ldiradi.
+// Hammasi bitta tranzaksiyada, advisory lock bilan (ikki jarayon bir vaqtda to'ldirib yubormasligi uchun).
+async function setupTables() {
+  const client = await getPool().connect();
+  try {
+    await client.query('begin');
+    await client.query('select pg_advisory_xact_lock($1)', [740211]);
+    await client.query(CREATE_TABLE);
+    await client.query(ADD_FILIAL);
+    await client.query(CREATE_MENU);
+    const { rows } = await client.query(`select count(*)::int as count from ${MENU}`);
+    if (Number(rows[0].count) === 0) {
+      for (const m of MENU_SEED) {
+        await client.query(
+          `insert into ${MENU} (nomi, tavsif, toifa, narx, narx_matn, belgi, tartib) values ($1, $2, $3, $4, $5, $6, $7)`,
+          [m.nomi, m.tavsif, m.toifa, m.narx, null, m.belgi, m.tartib],
+        );
+      }
+    }
+    await client.query('commit');
+  } catch (err) {
+    await client.query('rollback').catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+// Birinchi ulanishda jadvallarni tayyorlaydi (bir marta; xato bo'lsa keyingi safar qayta urinadi).
 function ensureTable() {
   if (!tableReady) {
-    tableReady = getPool().query(CREATE_TABLE).then(() => undefined, (err) => {
+    tableReady = setupTables().then(() => undefined, (err) => {
       tableReady = null;
       throw err;
     });
@@ -133,13 +190,19 @@ function rangeParams(select, fromIso, toIso) {
 
 // ---------- Umumiy funksiyalar ----------
 
+function withoutFilial(row) {
+  const copy = { ...row };
+  delete copy.filial;
+  return copy;
+}
+
 // Buyurtmani yozadi. Hech qachon xato tashlamaydi: muvaffaqiyatsiz bo'lsa logga yozib false qaytaradi.
 async function saveOrder(row) {
   if (usingPostgres) {
     try {
       await pgQuery(
-        `insert into ${TABLE} (ism, telefon, izoh, suvlar, jami, rozilik) values ($1, $2, $3, $4::jsonb, $5, $6)`,
-        [row.ism, row.telefon, row.izoh ?? null, JSON.stringify(row.suvlar), row.jami, row.rozilik],
+        `insert into ${TABLE} (ism, telefon, izoh, suvlar, jami, rozilik, filial) values ($1, $2, $3, $4::jsonb, $5, $6, $7)`,
+        [row.ism, row.telefon, row.izoh ?? null, JSON.stringify(row.suvlar), row.jami, row.rozilik, row.filial ?? null],
       );
       return true;
     } catch (err) {
@@ -157,7 +220,8 @@ async function saveOrder(row) {
     const res = await fetch(`${cfg.url}/rest/v1/${TABLE}`, {
       method: 'POST',
       headers: { ...cfg.headers, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-      body: JSON.stringify(row),
+      // Supabase jadvalida "filial" ustuni yo'q — u faqat hostingdagi bazaga yoziladi.
+      body: JSON.stringify(withoutFilial(row)),
       signal: AbortSignal.timeout(5000),
     });
     if (!res.ok) {
@@ -210,6 +274,77 @@ async function lastOrders(limit) {
   }
   const q = new URLSearchParams({ select: 'yaratilgan,ism,telefon,jami', order: 'yaratilgan.desc', limit: String(n) });
   return supabaseGet(q.toString());
+}
+
+// ---------- Menyu (faqat PostgreSQL) ----------
+
+const MENU_COLS = 'id, nomi, tavsif, toifa, narx, narx_matn, belgi, mavjud, tartib, yangilangan';
+let menuCache = null; // { at, rows }
+
+function menuRow(r) {
+  return {
+    id: Number(r.id),
+    nomi: r.nomi,
+    tavsif: r.tavsif,
+    toifa: r.toifa,
+    narx: Number(r.narx),
+    narx_matn: r.narx_matn,
+    belgi: r.belgi,
+    mavjud: r.mavjud,
+    tartib: Number(r.tartib),
+    yangilangan: r.yangilangan,
+  };
+}
+
+// Butun menyu (tartib bo'yicha). fresh=false bo'lsa 60 soniyalik keshdan olinadi.
+async function getMenu({ fresh = false } = {}) {
+  if (!fresh && menuCache && Date.now() - menuCache.at < MENU_CACHE_MS) return menuCache.rows;
+  const { rows } = await pgQuery(`select ${MENU_COLS} from ${MENU} order by tartib, id`);
+  const list = rows.map(menuRow);
+  menuCache = { at: Date.now(), rows: list };
+  return list;
+}
+
+function clearMenuCache() {
+  menuCache = null;
+}
+
+async function addMenuItem(m) {
+  const { rows } = await pgQuery(
+    `insert into ${MENU} (nomi, tavsif, toifa, narx, narx_matn, belgi, tartib)
+     values ($1, $2, $3, $4, $5, $6, (select coalesce(max(tartib), 0) + 1 from ${MENU}))
+     returning id`,
+    [m.nomi, m.tavsif ?? null, m.toifa, m.narx, m.narx_matn ?? null, m.belgi ?? null],
+  );
+  clearMenuCache();
+  return Number(rows[0].id);
+}
+
+// Faqat ruxsat etilgan ustunlarni yangilaydi (ustun nomlari shu ro'yxatdan, qiymatlar — parametr).
+const EDITABLE = ['nomi', 'tavsif', 'toifa', 'narx', 'narx_matn', 'belgi', 'mavjud'];
+async function updateMenuItem(id, fields) {
+  const sets = [];
+  const params = [];
+  for (const key of EDITABLE) {
+    if (Object.prototype.hasOwnProperty.call(fields, key)) {
+      params.push(fields[key]);
+      sets.push(`${key} = $${params.length}`);
+    }
+  }
+  if (!sets.length) return 0;
+  params.push(id);
+  const res = await pgQuery(
+    `update ${MENU} set ${sets.join(', ')}, yangilangan = now() where id = $${params.length}`,
+    params,
+  );
+  clearMenuCache();
+  return res.rowCount;
+}
+
+async function deleteMenuItem(id) {
+  const res = await pgQuery(`delete from ${MENU} where id = $1`, [id]);
+  clearMenuCache();
+  return res.rowCount;
 }
 
 // ---------- Ko'chirish va zaxira uchun (faqat PostgreSQL) ----------
@@ -282,6 +417,12 @@ async function importOrders(list) {
 
 module.exports = {
   usingPostgres,
+  TOIFALAR,
+  BELGILAR,
+  getMenu,
+  addMenuItem,
+  updateMenuItem,
+  deleteMenuItem,
   saveOrder,
   todayStats,
   ordersBetween,

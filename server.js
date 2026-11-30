@@ -1,7 +1,8 @@
 // cPanel hosting (Node.js 22, Phusion Passenger) uchun server.
-// Server faqat Node'ning o'z modullarini ishlatadi (funksiyalar bazaga ulanish uchun "pg" paketidan foydalanadi).
+// Server faqat Node'ning o'z modullarini ishlatadi (funksiyalar "pg" va "qrcode" paketlaridan foydalanadi).
 //
 //  - Statik fayllarni beradi (/ -> index.html).
+//  - /admin -> netlify/functions/admin.js (admin sahifa).
 //  - /.netlify/functions/<nom> so'rovlarini netlify/functions/<nom>.js dagi
 //    exports.handler ga Netlify formatida uzatadi. Funksiyalar kodi o'zgarmaydi,
 //    shuning uchun sayt Netlify'da ham avvalgidek ishlayveradi.
@@ -15,7 +16,7 @@ const path = require('path');
 const ROOT = __dirname;
 const PORT = process.env.PORT || 3000;
 const FUNCTIONS_DIR = path.join(ROOT, 'netlify', 'functions');
-const FUNCTIONS = new Set(['order', 'telegram', 'telegram-setup', 'kochirish', 'zaxira']);
+const FUNCTIONS = new Set(['order', 'telegram', 'telegram-setup', 'kochirish', 'zaxira', 'menyu', 'admin']);
 const FUNCTION_PREFIX = '/.netlify/functions/';
 const MAX_BODY = 1024 * 1024; // 1 MB
 
@@ -241,8 +242,10 @@ const server = http.createServer((req, res) => {
     return sendText(res, 400, 'Bad request');
   }
 
-  if (url.pathname.startsWith(FUNCTION_PREFIX)) {
-    const name = url.pathname.slice(FUNCTION_PREFIX.length).replace(/\/+$/, '');
+  // /admin — admin sahifa (netlify/functions/admin.js).
+  const isAdmin = url.pathname === '/admin' || url.pathname === '/admin/';
+  if (isAdmin || url.pathname.startsWith(FUNCTION_PREFIX)) {
+    const name = isAdmin ? 'admin' : url.pathname.slice(FUNCTION_PREFIX.length).replace(/\/+$/, '');
     handleFunction(req, res, name, url).catch((err) => {
       console.error('Server xatosi:', err);
       if (!res.headersSent) sendText(res, 500, 'Internal error');
