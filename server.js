@@ -3,6 +3,7 @@
 //
 //  - Statik fayllarni beradi (/ -> index.html).
 //  - /admin -> netlify/functions/admin.js (admin sahifa).
+//  - /ru, /ru/privacy -> ruscha sahifalar: index.html / privacy.html + til/ru.js lug'ati (til/sahifa.js).
 //  - /.netlify/functions/<nom> so'rovlarini netlify/functions/<nom>.js dagi
 //    exports.handler ga Netlify formatida uzatadi. Funksiyalar kodi o'zgarmaydi,
 //    shuning uchun sayt Netlify'da ham avvalgidek ishlayveradi.
@@ -48,7 +49,7 @@ const MIME = {
 };
 
 // Hech qachon berilmaydigan papkalar va fayllar (birinchi segment bo'yicha).
-const BLOCKED_DIRS = new Set(['netlify', 'supabase', 'node_modules', 'tmp']);
+const BLOCKED_DIRS = new Set(['netlify', 'supabase', 'node_modules', 'tmp', 'til']);
 const BLOCKED_FILES = new Set(['server.js', 'package.json', 'package-lock.json', 'netlify.toml']);
 
 // ---------- Netlify funksiyalari ----------
@@ -232,6 +233,36 @@ function handleStatic(req, res, url) {
   return sendText(res, 404, 'Not found');
 }
 
+// ---------- Ruscha sahifalar ----------
+
+const RU_PAGES = new Map([
+  ['/ru', 'index'],
+  ['/ru/', 'index'],
+  ['/ru/index.html', 'index'],
+  ['/ru/privacy', 'privacy'],
+  ['/ru/privacy/', 'privacy'],
+  ['/ru/privacy.html', 'privacy'],
+]);
+let tilSahifa = null;
+
+function handleRu(req, res, name) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.setHeader('Allow', 'GET, HEAD');
+    return sendText(res, 405, 'Method not allowed');
+  }
+  if (!tilSahifa) tilSahifa = require(path.join(ROOT, 'til', 'sahifa.js'));
+  const page = tilSahifa.cached(name);
+  res.writeHead(200, {
+    'Content-Type': MIME['.html'],
+    'Content-Length': page.body.length,
+    'Cache-Control': 'no-cache',
+    'Last-Modified': page.mtime.toUTCString(),
+    'Content-Language': 'ru',
+    'X-Content-Type-Options': 'nosniff',
+  });
+  res.end(req.method === 'HEAD' ? undefined : page.body);
+}
+
 // ---------- Server ----------
 
 const server = http.createServer((req, res) => {
@@ -255,6 +286,8 @@ const server = http.createServer((req, res) => {
   }
 
   try {
+    const ruPage = RU_PAGES.get(url.pathname);
+    if (ruPage) return handleRu(req, res, ruPage);
     handleStatic(req, res, url);
   } catch (err) {
     console.error('Server xatosi:', err);

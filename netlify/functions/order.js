@@ -91,6 +91,9 @@ exports.handler = async (event) => {
     filial = f;
   }
 
+  // Til: ruscha sahifadan (/ru) kelgan buyurtmada "ru". Savat va narxlar baribir suvning o'zbekcha nomi bo'yicha.
+  const til = data.til === 'ru' ? 'ru' : 'uz';
+
   const maxItems = db.usingPostgres ? MAX_ITEMS_DB : 3;
   if (!Array.isArray(data.items) || !data.items.length || data.items.length > maxItems) {
     return json(400, { ok: false, error: 'Savat bo‘sh.' });
@@ -166,11 +169,13 @@ exports.handler = async (event) => {
     jami: total,
     rozilik: true,
     filial,
+    til,
   });
 
   // 2) So'ng Telegram'ga yuboramiz
   const text = [
     '🆕 Yangi buyurtma (Aqualife-Denov)',
+    ...(til === 'ru' ? ['🌐 RU'] : []),
     ...(filial ? [`🪑 Filial ${filial}`] : []),
     ...(unchecked ? ['⚠️ Narxlar tekshirilmadi (baza javob bermadi)'] : []),
     '',
