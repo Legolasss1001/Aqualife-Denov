@@ -1,26 +1,78 @@
 name: Hostingga yuklash
 
+# main'ga push bo'lganda yoki «Avtomatik Merj»dan keyin (workflow_dispatch) saytni hostingga yuklaydi,
+# so'ng saytni tekshiradi va natijani Telegram'ga yozadi.
+# Tekshiruv o'tmasa: main'ga oxirgi o'zgarishni bekor qiluvchi (revert) commit qo'shiladi, eski versiya
+# qayta yuklanadi va yana tekshiriladi. Sayt yuklashdan OLDIN ham ochilmayotgan bo'lsa, muammo o'zgarishda
+# emas — bunda hech narsa qaytarilmaydi, faqat ogohlantiriladi.
+#
+# Sirlar (GitHub → Settings → Secrets and variables → Actions):
+#   FTP_SERVER, FTP_USERNAME, FTP_PASSWORD — hosting;
+#   TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID   — xabarlar (bo'lmasa faqat ogohlantirish, workflow yiqilmaydi).
+# Sayt manzili: SITE_URL o'zgaruvchisi (Variables), bo'lmasa https://akvalife.uz.
+
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      pr:
+        description: PR raqami (Avtomatik Merj to'ldiradi)
+        required: false
+        default: ''
+
+permissions:
+  contents: write
 
 concurrency:
   group: deploy-hosting
   cancel-in-progress: false
 
+env:
+  SITE_URL: ${{ vars.SITE_URL || 'https://akvalife.uz' }}
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
+      # Har doim main'ning eng oxirgi holati yuklanadi (navbatda turgan ishga tushirishlar ham).
       - name: Kodni olish
         uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: O'zgarish haqida
+        id: info
+        env:
+          PR: ${{ inputs.pr }}
+          SERVER: ${{ github.server_url }}
+          REPO: ${{ github.repository }}
+        run: |
+          SHA=$(git rev-parse HEAD)
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "nomi=$(git log -1 --format=%s | tr -d '\r')" >> "$GITHUB_OUTPUT"
+          if [[ "$PR" =~ ^[0-9]+$ ]]; then
+            echo "havola=$SERVER/$REPO/pull/$PR" >> "$GITHUB_OUTPUT"
+          else
+            echo "havola=$SERVER/$REPO/commit/$SHA" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Yuklashdan oldin sayt ochiladimi
+        id: oldin
+        continue-on-error: true
+        run: node scripts/tekshir.js "$SITE_URL" --toliq --faqat-ochilish
 
       - name: tmp/restart.txt yaratish (ilovani qayta ishga tushirish uchun)
         run: |
           rm -rf tmp
           mkdir tmp
-          echo "${GITHUB_SHA} $(date -u +%Y-%m-%dT%H:%M:%SZ)" > tmp/restart.txt
+          echo "$(git rev-parse HEAD) $(date -u +%Y-%m-%dT%H:%M:%SZ)" > tmp/restart.txt
 
       - name: Sayt fayllarini FTPS orqali yuklash
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
@@ -41,6 +93,8 @@ jobs:
             **/.well-known/**
             **/*.log
             tmp/**
+            test/**
+            scripts/**
 
       - name: tmp/restart.txt ni yuklash (ilova qayta ishga tushadi)
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
@@ -53,3 +107,148 @@ jobs:
           security: strict
           local-dir: ./tmp/
           server-dir: ./tmp/
+
+      - name: Ilova ishga tushishini kutish
+        run: sleep 75
+
+      - name: Saytni tekshirish
+        id: tekshir
+        continue-on-error: true
+        run: node scripts/tekshir.js "$SITE_URL" --toliq
+
+      - name: "Telegram: ✅ Sayt yangilandi"
+        if: steps.tekshir.outcome == 'success'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          NOMI: ${{ steps.info.outputs.nomi }}
+          HAVOLA: ${{ steps.info.outputs.havola }}
+        run: |
+          node scripts/telegram.js "$(printf '✅ Sayt yangilandi\n%s\n%s' "$NOMI" "$HAVOLA")"
+
+      # Sayt yuklashdan oldin ham ochilmayotgan edi — o'zgarishni qaytarishdan foyda yo'q.
+      - name: "Telegram: 🆘 sayt avval ham ochilmayotgan edi"
+        if: steps.tekshir.outcome == 'failure' && steps.oldin.outcome == 'failure'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          NOMI: ${{ steps.info.outputs.nomi }}
+          SABAB: ${{ steps.tekshir.outputs.sabab }}
+        run: |
+          node scripts/telegram.js "$(printf '🆘 Sayt ochilmayapti, darhol tekshiring\nSayt yangilanishdan oldin ham ochilmayotgan edi, shuning uchun o‘zgarish qaytarilmadi.\nO‘zgarish: %s\nSabab: %s' "$NOMI" "$SABAB")"
+          exit 1
+
+      - name: Oxirgi o'zgarishni bekor qilish (revert)
+        id: qaytar
+        if: steps.tekshir.outcome == 'failure' && steps.oldin.outcome == 'success'
+        continue-on-error: true
+        env:
+          SHA: ${{ steps.info.outputs.sha }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout -B main origin/main
+          if [ "$(git rev-list --parents -n 1 "$SHA" | wc -w)" -gt 2 ]; then
+            git revert --no-edit -m 1 "$SHA"
+          else
+            git revert --no-edit "$SHA"
+          fi
+          git commit --amend --no-edit -m "$(git log -1 --format=%B)" -m "Avtomatik qaytarildi: joylashdan keyingi tekshiruv o'tmadi."
+          # GITHUB_TOKEN bilan push yangi «Hostingga yuklash»ni ishga tushirmaydi — eski versiya shu yerda yuklanadi.
+          git push origin main
+
+      - name: Eski versiya — tmp/restart.txt
+        if: steps.qaytar.outcome == 'success'
+        run: |
+          rm -rf tmp
+          mkdir tmp
+          echo "$(git rev-parse HEAD) $(date -u +%Y-%m-%dT%H:%M:%SZ) qaytarish" > tmp/restart.txt
+
+      - name: Eski versiyani FTPS orqali yuklash
+        if: steps.qaytar.outcome == 'success'
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          port: 21
+          security: strict
+          local-dir: ./
+          server-dir: ./
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/node_modules/**
+            **/.htaccess
+            **/.well-known/**
+            **/*.log
+            tmp/**
+            test/**
+            scripts/**
+
+      - name: Eski versiya — ilovani qayta ishga tushirish
+        if: steps.qaytar.outcome == 'success'
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          port: 21
+          security: strict
+          local-dir: ./tmp/
+          server-dir: ./tmp/
+
+      - name: Eski versiyani tekshirish
+        id: tekshir2
+        if: steps.qaytar.outcome == 'success'
+        continue-on-error: true
+        run: |
+          sleep 75
+          node scripts/tekshir.js "$SITE_URL" --toliq
+
+      - name: "Telegram: ❌ eski versiya qaytarildi"
+        if: steps.tekshir2.outcome == 'success'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          NOMI: ${{ steps.info.outputs.nomi }}
+          HAVOLA: ${{ steps.info.outputs.havola }}
+          SABAB: ${{ steps.tekshir.outputs.sabab }}
+        run: |
+          node scripts/telegram.js "$(printf '❌ Yangilanish ishlamadi, eski versiya qaytarildi\n%s\nSabab: %s\n%s' "$NOMI" "$SABAB" "$HAVOLA")"
+
+      - name: "Telegram: 🆘 qaytarishdan keyin ham ochilmayapti"
+        if: steps.qaytar.outcome == 'failure' || steps.tekshir2.outcome == 'failure'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          NOMI: ${{ steps.info.outputs.nomi }}
+          SABAB: ${{ steps.tekshir2.outputs.sabab || steps.tekshir.outputs.sabab }}
+          QAYTAR: ${{ steps.qaytar.outcome }}
+        run: |
+          if [ "$QAYTAR" = "failure" ]; then IZOH="Eski versiyani qaytarib bo‘lmadi (revert yoki push xatosi)."; else IZOH="Eski versiya qaytarildi, lekin sayt baribir ochilmayapti."; fi
+          node scripts/telegram.js "$(printf '🆘 Sayt ochilmayapti, darhol tekshiring\n%s\nO‘zgarish: %s\nSabab: %s' "$IZOH" "$NOMI" "$SABAB")"
+
+      # Yangilanish tekshiruvdan o'tmagan bo'lsa, workflow qizil bo'lib qoladi.
+      - name: Natija
+        if: steps.tekshir.outcome == 'failure' && steps.oldin.outcome == 'success'
+        env:
+          SABAB: ${{ steps.tekshir.outputs.sabab }}
+        run: |
+          echo "::error::Joylashdan keyingi tekshiruv o'tmadi: $SABAB"
+          exit 1
+
+      # Yuklashning o'zi (FTP) muvaffaqiyatsiz bo'lsa — tekshiruvgacha yetib bormagan.
+      - name: "Telegram: 🆘 yuklashda xato"
+        if: failure() && steps.tekshir.outcome != 'success' && steps.tekshir.outcome != 'failure'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          NOMI: ${{ steps.info.outputs.nomi }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          node scripts/telegram.js "$(printf '🆘 Saytni hostingga yuklab bo‘lmadi, darhol tekshiring\nO‘zgarish: %s\n%s' "$NOMI" "$RUN")"

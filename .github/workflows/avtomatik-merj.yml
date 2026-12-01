@@ -1,0 +1,103 @@
+name: Avtomatik Merj
+
+# «Tekshiruv» PR uchun tugagach ishga tushadi (PR main'ga ochilganda yoki yangilanganda).
+# workflow_run ishlatilgani uchun bu fayl har doim main'dagi versiyadan olinadi — PR bu qoidalarni
+# o'zgartirib, o'zini Merj qila olmaydi.
+#
+# Avtomatik Merj qilinadigan PR:
+#   - shoxcha nomi claude/ bilan boshlanadi, PR shu repozitoriydan (fork emas) va main'ga;
+#   - PR'ni repozitoriy egasi ochgan, qoralama (draft) emas;
+#   - .github/ papkasidagi fayllarni o'zgartirmaydi (aks holda izoh qoldiriladi — egasi o'zi Merj qiladi);
+#   - testlar o'tgan va tekshirilgan commit hali ham PR'ning oxirgi commiti.
+# Merj (squash) GITHUB_TOKEN bilan qilinadi — bunday Merj push orqali boshqa workflow'ni ishga tushirmaydi,
+# shuning uchun «Hostingga yuklash» workflow_dispatch orqali alohida ishga tushiriladi.
+
+on:
+  workflow_run:
+    workflows: [Tekshiruv]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+concurrency:
+  group: avtomatik-merj
+  cancel-in-progress: false
+
+jobs:
+  merj:
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: PR'ni tekshirish, Merj qilish va joylashni boshlash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_REPO: ${{ github.event.workflow_run.head_repository.full_name }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+        run: |
+          set -euo pipefail
+          MARKER='<!-- avtomatik-merj:github -->'
+
+          if [ "$HEAD_REPO" != "$REPO" ]; then
+            echo "Fork'dan kelgan PR — avtomatik Merj qilinmaydi."; exit 0
+          fi
+
+          PR_JSON=$(gh api "repos/$REPO/pulls?state=open&base=main&head=$OWNER:$HEAD_BRANCH" \
+            --jq "[.[] | select(.head.sha == \"$HEAD_SHA\")][0] // empty")
+          if [ -z "$PR_JSON" ]; then
+            echo "Ochiq PR topilmadi (yopilgan yoki tekshiruvdan keyin yangi commit qo'shilgan)."; exit 0
+          fi
+          N=$(jq -r .number <<<"$PR_JSON")
+          AUTHOR=$(jq -r .user.login <<<"$PR_JSON")
+          DRAFT=$(jq -r .draft <<<"$PR_JSON")
+          echo "PR #$N ($HEAD_BRANCH), muallif: $AUTHOR, draft: $DRAFT, testlar: $CONCLUSION"
+
+          case "$HEAD_BRANCH" in
+            claude/*) ;;
+            *) echo "Shoxcha claude/ bilan boshlanmaydi — egasi o'zi Merj qiladi."; exit 0 ;;
+          esac
+          if [ "$AUTHOR" != "$OWNER" ]; then
+            echo "PR'ni repozitoriy egasi ochmagan — avtomatik Merj qilinmaydi."; exit 0
+          fi
+          if [ "$DRAFT" = "true" ]; then
+            echo "PR qoralama (draft) — avtomatik Merj qilinmaydi."; exit 0
+          fi
+
+          FILES=$(gh api --paginate "repos/$REPO/pulls/$N/files?per_page=100" \
+            --jq '.[] | .filename, (.previous_filename // empty)')
+          if grep -q '^\.github/' <<<"$FILES"; then
+            echo ".github/ o'zgargan — avtomatik Merj qilinmaydi."
+            if ! gh api --paginate "repos/$REPO/issues/$N/comments?per_page=100" --jq '.[].body' | grep -qF "$MARKER"; then
+              BODY=$(cat <<'MSG'
+          <!-- avtomatik-merj:github -->
+          🔒 **Bu PR'ni egasi o'zi Merj qiladi.**
+
+          PR `.github/` papkasidagi fayllarni (workflow'larni) o'zgartiradi — bunday o'zgarishlar avtomatik Merj qilinmaydi. Fayllarni ko'rib chiqing va o'zingiz Merj qiling.
+          MSG
+              )
+              gh api "repos/$REPO/issues/$N/comments" -f body="$BODY" >/dev/null
+              echo "Izoh qoldirildi."
+            fi
+            exit 0
+          fi
+
+          if [ "$CONCLUSION" != "success" ]; then
+            echo "Testlar o'tmadi ($CONCLUSION) — Merj qilinmaydi."; exit 0
+          fi
+
+          # sha — faqat tekshirilgan commit Merj qilinadi (orada yangi commit qo'shilgan bo'lsa, GitHub rad etadi).
+          if ! gh api -X PUT "repos/$REPO/pulls/$N/merge" -f merge_method=squash -f sha="$HEAD_SHA" >/dev/null; then
+            echo "::warning::PR #$N ni Merj qilib bo'lmadi (ziddiyat yoki PR yangilangan)."; exit 0
+          fi
+          echo "PR #$N Merj qilindi (squash)."
+
+          gh api -X POST "repos/$REPO/actions/workflows/deploy-hosting.yml/dispatches" \
+            -f ref=main -f "inputs[pr]=$N" >/dev/null
+          echo "«Hostingga yuklash» ishga tushirildi."
