@@ -28,3 +28,10 @@ test('lug‘atdagi menyu qoidalari: standart suvlar ruschaga o‘giriladi', () =
   assert.equal(menyu.tavsif['Qadoqlangan ichimlik suvi'], 'Питьевая вода в бутылях');
   assert.equal(menyu.narxMatn('42–46 ming'), '42–46 тыс.');
 });
+
+test('lug‘at: «Yaxna ichimliklar» ruschaga o‘giriladi', () => {
+  const { menyu } = require('../til/ru');
+  const rule = menyu.nomi.find(([re]) => re.test('Yahna ichimliklar'));
+  assert.ok(rule);
+  assert.equal('Yaxna ichimliklar'.replace(rule[0], rule[1]), 'Прохладительные напитки');
+});

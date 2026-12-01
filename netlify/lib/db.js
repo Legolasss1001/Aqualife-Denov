@@ -14,7 +14,9 @@
 
 const TABLE = 'buyurtmalar';
 const MENU = 'menyu';
-const TOIFALAR = ['5L suvlar', '10L suvlar', '19L suvlar'];
+const ICHIMLIKLAR = '0.5L ichimliklar';
+const TOIFALAR = ['5L suvlar', '10L suvlar', '19L suvlar', ICHIMLIKLAR];
+const TOIFA_CHECK = `check (toifa in (${TOIFALAR.map((t) => `'${t}'`).join(', ')}))`;
 const BELGILAR = ['Xit', 'Firma'];
 const MENU_CACHE_MS = 60 * 1000;
 const PAGE = 1000;
@@ -78,7 +80,7 @@ create table if not exists ${MENU} (
   id          bigint generated always as identity primary key,
   nomi        text    not null unique,
   tavsif      text,
-  toifa       text    not null check (toifa in ('5L suvlar', '10L suvlar', '19L suvlar')),
+  toifa       text    not null ${TOIFA_CHECK},
   narx        integer not null check (narx >= 0),
   narx_matn   text,
   belgi       text    check (belgi in ('Xit', 'Firma')),
@@ -129,6 +131,7 @@ async function setupTables() {
     await client.query(CREATE_TABLE);
     await client.query(ADD_FILIAL);
     await client.query(ADD_TIL);
+    let ichimlikMoved = [];
     await client.query(CREATE_MENU);
     const { rows } = await client.query(`select count(*)::int as count from ${MENU}`);
     if (Number(rows[0].count) === 0) {
@@ -138,6 +141,23 @@ async function setupTables() {
           [m.nomi, m.tavsif, m.toifa, m.narx, null, m.belgi, m.tartib],
         );
       }
+    }
+    // «0.5L ichimliklar» toifasi: eski jadvalda toifa cheklovi faqat suvlarni ruxsat etadi — kengaytiriladi.
+    // Shu paytda (bir marta) 5L guruhiga qo'yilgan «Yaxna ichimliklar» yangi guruhga o'tkaziladi.
+    const toifaDef = await client.query(
+      `select pg_get_constraintdef(oid) as def from pg_constraint where conrelid = $1::regclass and conname = 'menyu_toifa_check'`,
+      [MENU],
+    );
+    if (!toifaDef.rowCount || !toifaDef.rows[0].def.includes(ICHIMLIKLAR)) {
+      await client.query(`alter table ${MENU} drop constraint if exists menyu_toifa_check`);
+      await client.query(`alter table ${MENU} add constraint menyu_toifa_check ${TOIFA_CHECK}`);
+      const moved = await client.query(
+        `update ${MENU} set toifa = $1, yangilangan = now()
+          where toifa = '5L suvlar' and (nomi ilike '%yaxna%' or nomi ilike '%yahna%') returning id, nomi`,
+        [ICHIMLIKLAR],
+      );
+      console.log(`Menyu: «${ICHIMLIKLAR}» toifasi qo'shildi, ${moved.rowCount} ta mahsulot o'tkazildi`);
+      ichimlikMoved = moved.rows;
     }
     const ruExists = await client.query(
       `select 1 from information_schema.columns where table_schema = current_schema() and table_name = $1 and column_name = 'nomi_ru'`,
@@ -157,6 +177,14 @@ async function setupTables() {
         filled++;
       }
       console.log(`Menyu: ruscha ustunlar qo'shildi, ${filled} ta suv tarjima qilindi`);
+    } else {
+      // O'tkazilgan ichimlikning ruscha nomi bo'sh bo'lsa — lug'at bo'yicha (bir marta, shu yerda).
+      for (const m of ichimlikMoved) {
+        const t = ruTarjima(m);
+        if (t && t.nomi_ru) {
+          await client.query(`update ${MENU} set nomi_ru = $1 where id = $2 and nomi_ru is null`, [t.nomi_ru, m.id]);
+        }
+      }
     }
     await client.query('commit');
   } catch (err) {
@@ -467,6 +495,7 @@ async function importOrders(list) {
 module.exports = {
   usingPostgres,
   TOIFALAR,
+  ICHIMLIKLAR,
   BELGILAR,
   getMenu,
   addMenuItem,

@@ -83,6 +83,7 @@ const index = [
   ['data-filter="5">5L suvlar</button>', 'data-filter="5">Вода 5 л</button>'],
   ['data-filter="10">10L suvlar</button>', 'data-filter="10">Вода 10 л</button>'],
   ['data-filter="19">19L suvlar <span', 'data-filter="19">Вода 19 л <span'],
+  ['data-filter="0.5">0.5L ichimliklar</button>', 'data-filter="0.5">Напитки 0,5 л</button>'],
   ['title="Eng ko‘p sotiladigan">Hit</span>', 'title="Самый популярный">Хит</span>'],
   ['href="#savat">Savat</a>', 'href="#savat">Корзина</a>'],
   ['aria-label="Aqualife 5 va 10 litrlik suv butilkalari"', 'aria-label="Бутылки воды Aqualife 5 и 10 литров"'],
@@ -251,6 +252,7 @@ const js = {
   hitTitle: 'Самый популярный',
   photo19: 'Бутыль воды Aqualife 19 литров',
   photo510: 'Бутылки воды Aqualife 5 и 10 литров',
+  photoIchimlik: 'Апельсиновый газированный напиток 0,5 л',
   savatga: 'В корзину',
   qoshildi: 'Добавлено ✓',
   dona: 'шт.',
@@ -279,6 +281,7 @@ const menyu = {
     [/^(\d+) ?L ichimlik suvi$/i, 'Питьевая вода $1 л'],
     [/^(\d+) ?L gazlangan suv$/i, 'Газированная вода $1 л'],
     [/^(\d+) ?L gazlanmagan suv$/i, 'Негазированная вода $1 л'],
+    [/^ya[xh]na ichimlik(lar)?$/i, 'Прохладительные напитки'],
   ],
   tavsif: {
     'Qadoqlangan ichimlik suvi': 'Питьевая вода в бутылях',

@@ -166,3 +166,14 @@ test('«Tumanlar bo‘limlari»: har ikki tilda bo‘limlar va ish vaqti 10:00�
   assert.equal((r.match(/Ежедневно 10:00–23:00/g) || []).length, 2);
   assert.equal((r.match(/Открыть на карте/g) || []).length, 2);
 });
+
+test('«0.5L ichimliklar» guruhi: filtr tugmasi ikki tilda va o‘z rasmi bor', async () => {
+  const uz = (await get('/')).body;
+  assert.ok(uz.includes('data-filter="0.5">0.5L ichimliklar</button>'));
+  assert.match(uz, /\.drink-photo\{[^}]*url\("data:image\/svg\+xml,[^"#]+"\)/, 'ichimlik rasmi (SVG, # siz) yo‘q');
+  assert.ok(uz.includes("lit==='0.5'?'drink-photo'"), 'kartochka ichimlik rasmini tanlamaydi');
+  assert.ok(uz.includes('0\\.5L ichimliklar'), 'menyu toifasi skriptda ruxsat etilmagan');
+  const ru = (await get('/ru/')).body;
+  assert.ok(ru.includes('data-filter="0.5">Напитки 0,5 л</button>'));
+  assert.ok(ru.includes('"photoIchimlik": "Апельсиновый газированный напиток 0,5 л"'));
+});
