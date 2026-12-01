@@ -226,6 +226,20 @@ section{padding:84px 0}
 .why-list h3{margin:0 0 2px;font-size:1.08rem;font-weight:700;color:var(--navy)}
 .why-list p{margin:0;color:var(--muted);font-size:.98rem}
 
+/* Tumanlar bo'limlari */
+.branches{background:var(--ice)}
+.hours{display:inline-flex;align-items:center;gap:10px;margin:0 0 34px;padding:12px 18px;border-radius:14px;background:var(--mint);color:var(--navy);font-weight:600}
+.hours svg,.branch .b-hours svg{width:20px;height:20px;fill:var(--green-dark);flex:none}
+.branch-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:22px}
+.branch{display:flex;gap:16px;align-items:flex-start;padding:24px 22px;border-radius:var(--radius);background:#fff;border:1px solid var(--line)}
+.branch .c-ico{flex:none;width:44px;height:44px;border-radius:12px;background:var(--green);display:grid;place-items:center}
+.branch .c-ico svg{width:22px;height:22px;fill:#fff}
+.branch h3{margin:0 0 4px;font-size:1.2rem;font-weight:800;color:var(--navy)}
+.branch p{margin:0 0 10px;color:var(--muted)}
+.branch .b-hours{display:flex;align-items:center;gap:8px;color:var(--ink);font-weight:600}
+.branch a{color:var(--green-dark);font-weight:700;text-decoration:none}
+.branch .b-links{display:flex;flex-wrap:wrap;gap:6px 18px}
+
 /* Contact */
 .contact{background:linear-gradient(165deg,var(--navy-deep),var(--navy));color:#fff}
 .contact .section-title{color:#fff}
@@ -270,7 +284,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
   .hero p.lead{font-size:.98rem;margin-bottom:18px}
   .hero .wrap{gap:18px}
   .edge{width:70%}
-  .about,.contact-grid,.why-list{grid-template-columns:1fr}
+  .about,.contact-grid,.why-list,.branch-grid{grid-template-columns:1fr}
   .about-bg{grid-template-columns:1fr;grid-template-rows:repeat(3,1fr)}
   .about{gap:32px}
   .grid3{grid-template-columns:1fr;gap:28px}
@@ -543,6 +557,40 @@ footer a{color:inherit}
           <div><h3>Tez va qulay yetkazib berish</h3><p>Suvni ko‘rsatgan manzilingizga olib boramiz.</p></div>
         </li>
       </ul>
+    </div>
+  </section>
+
+  <!-- Tumanlar bo'limlari -->
+  <section class="branches" id="tumanlar">
+    <div class="wrap">
+      <h2 class="section-title">Tumanlar bo‘limlari</h2>
+      <p class="hours"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm.75-13h-1.5v5.6l4.7 2.8.75-1.25-3.95-2.35z"/></svg><span>Barcha tuman bo‘limlari har kuni <b>10:00 dan 23:00 gacha</b> ishlaydi.</span></p>
+      <div class="branch-grid">
+        <div class="branch">
+          <span class="c-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg></span>
+          <div>
+            <h3>Denov</h3>
+            <p>Bog‘i Eram mahallasi, Sh. Rashidov ko‘chasi, 5-uy</p>
+            <p class="b-hours"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm.75-13h-1.5v5.6l4.7 2.8.75-1.25-3.95-2.35z"/></svg>Har kuni 10:00–23:00</p>
+            <div class="b-links">
+              <a href="tel:+998950091980">+998 95 009 19 80</a>
+              <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=Denov+Sh.Rashidov+ko%27chasi+5" target="_blank" rel="noopener">Xaritada ochish</a>
+            </div>
+          </div>
+        </div>
+        <div class="branch">
+          <span class="c-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg></span>
+          <div>
+            <h3>Termiz</h3>
+            <p>Surxondaryo viloyati, Termiz shahri, Saxovat mahalla fuqarolar yig‘ini</p>
+            <p class="b-hours"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm.75-13h-1.5v5.6l4.7 2.8.75-1.25-3.95-2.35z"/></svg>Har kuni 10:00–23:00</p>
+            <div class="b-links">
+              <a href="tel:+998950091980">+998 95 009 19 80</a>
+              <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=Termiz+Saxovat+mahallasi" target="_blank" rel="noopener">Xaritada ochish</a>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 

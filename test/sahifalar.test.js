@@ -148,3 +148,21 @@ for (const p of ['/til/ru.js', '/scripts/tekshir.js', '/test/sahifalar.test.js',
     assert.equal((await get(p)).status, 404);
   });
 }
+
+test('«Tumanlar bo‘limlari»: har ikki tilda bo‘limlar va ish vaqti 10:00–23:00', async () => {
+  const uz = (await get('/')).body;
+  const sec = (h) => h.slice(h.indexOf('id="tumanlar"'), h.indexOf('id="aloqa"'));
+  assert.ok(uz.includes('id="tumanlar"'), 'id="tumanlar" yo‘q');
+  const u = sec(uz);
+  assert.ok(u.includes('Tumanlar bo‘limlari'));
+  assert.ok(u.includes('har kuni <b>10:00 dan 23:00 gacha</b> ishlaydi'));
+  for (const t of ['<h3>Denov</h3>', '<h3>Termiz</h3>']) assert.ok(u.includes(t), t);
+  assert.equal((u.match(/Har kuni 10:00–23:00/g) || []).length, 2, 'har bir bo‘limda ish vaqti');
+
+  const r = sec((await get('/ru/')).body);
+  assert.ok(r.includes('Районные отделения'));
+  assert.ok(r.includes('ежедневно с 10:00 до 23:00'));
+  for (const t of ['<h3>Денау</h3>', '<h3>Термез</h3>']) assert.ok(r.includes(t), t);
+  assert.equal((r.match(/Ежедневно 10:00–23:00/g) || []).length, 2);
+  assert.equal((r.match(/Открыть на карте/g) || []).length, 2);
+});
