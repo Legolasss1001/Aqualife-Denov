@@ -117,6 +117,17 @@ const index = [
   ['<h3>Tez va qulay yetkazib berish</h3><p>Suvni ko‘rsatgan manzilingizga olib boramiz.</p>',
     '<h3>Быстрая и удобная доставка</h3><p>Привезём воду по вашему адресу.</p>'],
 
+  // Tumanlar bo'limlari
+  ['<h2 class="section-title">Tumanlar bo‘limlari</h2>', '<h2 class="section-title">Районные отделения</h2>'],
+  ['<span>Barcha tuman bo‘limlari har kuni <b>10:00 dan 23:00 gacha</b> ishlaydi.</span>',
+    '<span>Все районные отделения работают <b>ежедневно с 10:00 до 23:00</b>.</span>'],
+  ['Har kuni 10:00–23:00</p>', 'Ежедневно 10:00–23:00</p>'],
+  ['<h3>Denov</h3>', '<h3>Денау</h3>'],
+  ['<p>Bog‘i Eram mahallasi, Sh. Rashidov ko‘chasi, 5-uy</p>', '<p>Махалля Боги Эрам, улица Ш. Рашидова, дом 5</p>'],
+  ['<h3>Termiz</h3>', '<h3>Термез</h3>'],
+  ['<p>Surxondaryo viloyati, Termiz shahri, Saxovat mahalla fuqarolar yig‘ini</p>',
+    '<p>Сурхандарьинская область, г. Термез, махаллинский сход граждан «Саховат»</p>'],
+
   // Aloqa
   ['<h2 class="section-title">Aloqa</h2>', '<h2 class="section-title">Контакты</h2>'],
   ['<p class="section-sub">Qo‘ng‘iroq qiling yoki xat yozing, buyurtmangizni qabul qilamiz.</p>',
