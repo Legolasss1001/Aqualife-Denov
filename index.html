@@ -5,7 +5,40 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Aqualife-Denov | 19 L qadoqlangan ichimlik suvi</title>
 <meta name="description" content="Aqualife-Denov: 19 L, 10 L va 5 L qadoqlangan ichimlik suvi. Ishlab chiqaruvchidan ulgurji narxlarda, Denov bo‘ylab yetkazib berish.">
+<link rel="canonical" href="https://burgersmash.uz/">
+<link rel="alternate" hreflang="uz" href="https://burgersmash.uz/">
+<link rel="alternate" hreflang="ru" href="https://burgersmash.uz/ru/">
+<link rel="alternate" hreflang="x-default" href="https://burgersmash.uz/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Aqualife-Denov">
+<meta property="og:title" content="Aqualife-Denov | 19 L qadoqlangan ichimlik suvi">
+<meta property="og:description" content="19 L, 10 L va 5 L qadoqlangan ichimlik suvi ishlab chiqaruvchidan. Denov bo‘ylab yetkazib berish.">
+<meta property="og:url" content="https://burgersmash.uz/">
+<meta property="og:locale" content="uz_UZ">
+<meta property="og:locale:alternate" content="ru_RU">
 <meta name="theme-color" content="#0A2C5E">
+<!--uz-only-->
+<script>
+// Avval «RU» tanlangan bo'lsa — ruscha sahifaga (birinchi kirishda hech qayerga yo'naltirilmaydi).
+try{if(localStorage.getItem('aqLang')==='ru')location.replace('/ru/'+location.search+location.hash);}catch(e){}
+</script>
+<!--/uz-only-->
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+   (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+   m[i].l=1*new Date();
+   for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+   k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})
+   (window, document, "script", "https://mc.yandex.ru/metrika/tag.js", "ym");
+
+   ym(114808462, "init", {
+        clickmap:true,
+        trackLinks:true,
+        accurateTrackBounce:true,
+        webvisor:true
+   });
+</script>
+<!-- /Yandex.Metrika counter -->
 <script src="https://telegram.org/js/telegram-web-app.js" async id="tgSdk"></script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 6C32 6 14 28 14 41a18 18 0 0 0 36 0C50 28 32 6 32 6z' fill='%231FAE6B'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -65,6 +98,10 @@ nav a:hover{color:var(--green-dark)}
 .btn-line{border-color:rgba(255,255,255,.55);color:#fff}
 .btn-line:hover{background:rgba(255,255,255,.12)}
 .btn-small{padding:10px 18px;font-size:.92rem}
+.lang{display:flex;align-items:center;gap:6px;font-weight:700;font-size:.92rem;color:var(--line)}
+.bar .lang a{display:inline-block;padding:6px 4px;text-decoration:none;color:var(--muted);line-height:1}
+.bar .lang a:hover{color:var(--green-dark)}
+.bar .lang a.on{color:var(--navy);border-bottom:2px solid var(--green)}
 .btn svg{width:18px;height:18px;fill:currentColor}
 
 /* Hero */
@@ -223,6 +260,8 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
 
 @media (max-width:860px){
   nav a:not(.btn){display:none}
+  nav{gap:14px}
+  .bar .lang a{display:inline-block}
   .hero{padding:18px 0 90px}
   .hero .wrap{grid-template-columns:1fr}
   .hero .visual{order:-1}
@@ -240,6 +279,15 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
   .cta-bar{display:block}
   body{padding-bottom:76px}
   .wave{height:70px}
+}
+@media (max-width:420px){
+  .bar{gap:10px}
+  .brand img{height:40px}
+  nav{gap:10px}
+  nav .btn-small{padding:10px 12px}
+}
+@media (max-width:360px){
+  nav .btn-small .t{display:none}
 }
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
@@ -343,6 +391,7 @@ footer a{color:inherit}
 </style>
 </head>
 <body>
+<noscript><div><img src="https://mc.yandex.ru/watch/114808462" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
 
 <header>
   <div class="wrap bar">
@@ -354,9 +403,14 @@ footer a{color:inherit}
       <a href="#mahsulotlar">Mahsulotlar</a>
       <a href="#afzalliklar">Afzalliklar</a>
       <a href="#aloqa">Aloqa</a>
-      <a class="btn btn-green btn-small" href="tel:+998950091980">
+      <div class="lang" role="group" aria-label="Til">
+        <a href="/" hreflang="uz" lang="uz" data-lang="uz" class="on" aria-current="page">UZ</a>
+        <span aria-hidden="true">|</span>
+        <a href="/ru/" hreflang="ru" lang="ru" data-lang="ru">RU</a>
+      </div>
+      <a class="btn btn-green btn-small" href="tel:+998950091980" aria-label="Qo‘ng‘iroq">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z"/></svg>
-        Qo‘ng‘iroq
+        <span class="t">Qo‘ng‘iroq</span>
       </a>
     </nav>
   </div>
@@ -525,7 +579,7 @@ footer a{color:inherit}
 <footer>
   <div class="wrap">
     <span>© 2026 Aqualife-Denov</span>
-    <span>Denov, Surxondaryo · <a href="privacy.html">Maxfiylik siyosati</a></span>
+    <span>Denov, Surxondaryo · <a href="/privacy.html">Maxfiylik siyosati</a></span>
   </div>
 </footer>
 
@@ -543,14 +597,14 @@ footer a{color:inherit}
     <div class="o-total" id="orderTotal"></div>
     <form class="o-form" id="orderForm" novalidate>
       <label for="oName">Ismingiz *</label>
-      <input type="text" id="oName" name="name" maxlength="60" autocomplete="name" placeholder="Masalan: Alisher" required>
+      <input type="text" class="ym-disable-keys" id="oName" name="name" maxlength="60" autocomplete="name" placeholder="Masalan: Alisher" required>
       <label for="oPhone">Telefon raqamingiz *</label>
-      <input type="tel" id="oPhone" name="phone" maxlength="20" autocomplete="tel" inputmode="tel" placeholder="+998 90 123 45 67" required>
+      <input type="tel" class="ym-disable-keys" id="oPhone" name="phone" maxlength="20" autocomplete="tel" inputmode="tel" placeholder="+998 90 123 45 67" required>
       <label for="oNote">Manzil yoki izoh</label>
-      <textarea id="oNote" name="note" maxlength="300" rows="3" placeholder="Masalan: Denov, Mustaqillik ko‘chasi, 12-uy"></textarea>
+      <textarea class="ym-disable-keys" id="oNote" name="note" maxlength="300" rows="3" placeholder="Masalan: Denov, Mustaqillik ko‘chasi, 12-uy"></textarea>
       <label class="o-consent" for="oConsent">
         <input type="checkbox" id="oConsent" name="consent" required>
-        <span>Ma’lumotlarim buyurtmani bajarish uchun ishlatilishiga roziman. <a href="privacy.html" target="_blank" rel="noopener">Maxfiylik siyosati</a></span>
+        <span>Ma’lumotlarim buyurtmani bajarish uchun ishlatilishiga roziman. <a href="/privacy.html" target="_blank" rel="noopener">Maxfiylik siyosati</a></span>
       </label>
       <div class="o-hp" aria-hidden="true">
         <label for="oWebsite">Bu maydonni bo‘sh qoldiring</label>
@@ -578,15 +632,56 @@ footer a{color:inherit}
 
 <script>
 (function(){
+  // Sahifadagi barcha matnlar shu yerda. Ruscha sahifada (/ru) bu obyekt til/ru.js dagi tarjima bilan almashtiriladi.
+  var T=/*til*/{
+    "lang": "uz",
+    "som": "so‘m",
+    "ming": "",
+    "l": "L",
+    "n5": "5 L ichimlik suvi",
+    "n10": "10 L ichimlik suvi",
+    "n19": "19 L ichimlik suvi",
+    "filial": "🪑 Filial ",
+    "firma": "Firma",
+    "asosiy": "Asosiy mahsulot",
+    "tugadi": "Tugadi",
+    "hit": "Hit",
+    "hitTitle": "Eng ko‘p sotiladigan",
+    "photo19": "Aqualife 19 litrlik suv butilkasi",
+    "photo510": "Aqualife 5 va 10 litrlik suv butilkalari",
+    "savatga": "Savatga",
+    "qoshildi": "Qo‘shildi ✓",
+    "dona": "dona",
+    "kamaytirish": "Kamaytirish",
+    "kopaytirish": "Ko‘paytirish",
+    "jamiSumma": "Jami summa: ",
+    "tgYopish": "Telegram oynasini yopish",
+    "savatBosh": "Savat bo‘sh. Avval suv tanlang.",
+    "ism": "Ismingizni kiriting.",
+    "ismUzun": "Ism juda uzun (ko‘pi bilan 60 ta belgi).",
+    "telefon": "Telefon raqamini to‘g‘ri kiriting, masalan: +998 90 123 45 67.",
+    "izohUzun": "Izoh juda uzun (ko‘pi bilan 300 ta belgi).",
+    "rozilik": "Buyurtma berish uchun ma’lumotlaringiz ishlatilishiga rozilik belgisini qo‘ying.",
+    "kuting": "Iltimos, bir necha soniya kutib, qaytadan bosing.",
+    "yaqinda": "Buyurtma yaqinda yuborilgan. Iltimos, 1 daqiqadan so‘ng qayta urinib ko‘ring.",
+    "yuborilmoqda": "Yuborilmoqda…",
+    "yuborish": "Yuborish",
+    "xato": "Xatolik yuz berdi."
+  }/*til*/;
+  var RU=T.lang==='ru';
+  var METRIKA=114808462;
+
   var products={
-    '5':{name:'5 L ichimlik suvi',price:7000},
-    '10':{name:'10 L ichimlik suvi',price:11000},
-    '19':{name:'19 L ichimlik suvi',price:12000}
+    '5':{name:'5 L ichimlik suvi',label:T.n5,price:7000},
+    '10':{name:'10 L ichimlik suvi',label:T.n10,price:11000},
+    '19':{name:'19 L ichimlik suvi',label:T.n19,price:12000}
   };
   var order=['5','10','19'];
   var cart={};
-  function som(n){return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' so‘m';}
+  function som(n){return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' '+T.som;}
   function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function store(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(_){}}
+  function load(k){try{return localStorage.getItem(k);}catch(_){return null;}}
 
   // Filial (stoldagi QR-kod: ?filial=N, 1–99)
   var filial=0;
@@ -594,12 +689,35 @@ footer a{color:inherit}
   function filialTag(){
     var p=document.createElement('p');
     p.style.cssText='margin:0 0 12px;font-weight:700;color:var(--navy)';
-    p.textContent='🪑 Filial '+filial;
+    p.textContent=T.filial+filial;
     return p;
   }
   if(filial){
     var cartH=document.querySelector('#savat h3');cartH.parentNode.insertBefore(filialTag(),cartH.nextSibling);
     var oTitle=document.getElementById('orderTitle');oTitle.parentNode.insertBefore(filialTag(),oTitle.nextSibling);
+  }
+
+  // Savat brauzerda saqlanadi (til almashganda ham yo'qolmaydi): { vaqt, suvlar: { o'zbekcha nomi: soni } }.
+  // Hali menyuda topilmagan nomlar (menyu bazadan kelguncha) "pending" da turadi.
+  var CART_KEY='aqCart',CART_TTL=24*60*60*1000,pending={};
+  try{
+    var sc=JSON.parse(load(CART_KEY)||'null');
+    if(sc&&Date.now()-sc.t<CART_TTL&&sc.items&&typeof sc.items==='object'){
+      Object.keys(sc.items).forEach(function(n){var q=sc.items[n];if(typeof n==='string'&&n.length<=100&&q===Math.floor(q)&&q>=1&&q<=100)pending[n]=q;});
+    }
+  }catch(_){}
+  function saveCart(){
+    var items={},any=false,n,id;
+    for(n in pending){items[n]=pending[n];any=true;}
+    for(id in cart)if(cart[id]>0&&products[id]){items[products[id].name]=cart[id];any=true;}
+    store(CART_KEY,any?JSON.stringify({t:Date.now(),items:items}):null);
+  }
+  function takePending(){
+    order.forEach(function(id){
+      var p=products[id];
+      if(pending[p.name]&&p.mavjud!==false){cart[id]=(cart[id]||0)+pending[p.name];}
+      delete pending[p.name];
+    });
   }
 
   // Bo'lim tugmalari
@@ -618,27 +736,35 @@ footer a{color:inherit}
   });
 
   // Menyu bazadan (hostingda). Olib bo'lmasa — yuqorida yozilgan menyu qoladi.
+  // Ruscha sahifada ruscha maydon bo'sh bo'lmasa — ruschasi, bo'sh bo'lsa — o'zbekchasi ko'rinadi.
+  function tr(uz,ru){return RU&&typeof ru==='string'&&ru.trim()?ru:uz;}
+  function narxMatn(m){
+    if(RU&&m.narx_matn_ru&&m.narx_matn_ru.trim())return m.narx_matn_ru;
+    if(!m.narx_matn)return '';
+    return RU?m.narx_matn.replace(/\bming\b/gi,T.ming||'ming'):m.narx_matn;
+  }
   function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
   function buildCard(key,m,isMain){
     var lit=m.toifa.split('L')[0];
     var a=el('article','card'+(isMain?' main':''));
     a.setAttribute('data-cat',lit);
-    if(m.belgi==='Firma')a.appendChild(el('span','badge','Firma'));
-    else if(isMain)a.appendChild(el('span','badge','Asosiy mahsulot'));
+    if(m.belgi==='Firma')a.appendChild(el('span','badge',T.firma));
+    else if(isMain)a.appendChild(el('span','badge',T.asosiy));
     if(!m.mavjud){
-      var t=el('span','hit hit-badge','Tugadi');t.style.background='#6B7A90';a.appendChild(t);
+      var t=el('span','hit hit-badge',T.tugadi);t.style.background='#6B7A90';a.appendChild(t);
     }else if(m.belgi==='Xit'){
-      var h=el('span','hit hit-badge','Hit');h.title='Eng ko‘p sotiladigan';a.appendChild(h);
+      var h=el('span','hit hit-badge',T.hit);h.title=T.hitTitle;a.appendChild(h);
     }
     var ph=el('div',lit==='19'?'card-photo':'pair-photo');
     ph.setAttribute('role','img');
-    ph.setAttribute('aria-label',lit==='19'?'Aqualife 19 litrlik suv butilkasi':'Aqualife 5 va 10 litrlik suv butilkalari');
+    ph.setAttribute('aria-label',lit==='19'?T.photo19:T.photo510);
     a.appendChild(ph);
-    var vol=el('div','vol',lit);vol.appendChild(el('small',null,'L'));a.appendChild(vol);
+    var vol=el('div','vol',lit);vol.appendChild(el('small',null,T.l));a.appendChild(vol);
     var std=m.nomi===lit+' L ichimlik suvi';
-    a.appendChild(el('h3',null,std?(m.tavsif||m.nomi):(m.nomi+(m.tavsif?' · '+m.tavsif:''))));
-    var sum=el('div','sum',(m.narx_matn||som(m.narx).replace(' so‘m',''))+' ');sum.appendChild(el('small',null,'so‘m'));a.appendChild(sum);
-    var b=el('button','btn btn-green add-btn',m.mavjud?'Savatga':'Tugadi');
+    var nomi=tr(m.nomi,m.nomi_ru),tavsif=tr(m.tavsif,m.tavsif_ru);
+    a.appendChild(el('h3',null,std?(tavsif||nomi):(nomi+(tavsif?' · '+tavsif:''))));
+    var sum=el('div','sum',(narxMatn(m)||som(m.narx).replace(' '+T.som,''))+' ');sum.appendChild(el('small',null,T.som));a.appendChild(sum);
+    var b=el('button','btn btn-green add-btn',m.mavjud?T.savatga:T.tugadi);
     b.type='button';b.setAttribute('data-id',key);
     if(!m.mavjud){b.disabled=true;b.style.cursor='not-allowed';a.style.filter='grayscale(1)';a.style.opacity='.6';}
     a.appendChild(b);
@@ -652,17 +778,18 @@ footer a{color:inherit}
       var key='m'+m.id;
       var isMain=!mainDone&&m.toifa==='19L suvlar';
       if(isMain)mainDone=true;
-      np[key]={name:m.nomi,price:Math.round(m.narx),mavjud:m.mavjud!==false};
+      np[key]={name:m.nomi,label:tr(m.nomi,m.nomi_ru),price:Math.round(m.narx),mavjud:m.mavjud!==false};
       no.push(key);
-      cards.push(buildCard(key,{nomi:m.nomi,tavsif:m.tavsif,toifa:m.toifa,narx:Math.round(m.narx),narx_matn:m.narx_matn,belgi:m.belgi,mavjud:m.mavjud!==false},isMain));
+      cards.push(buildCard(key,{nomi:m.nomi,tavsif:m.tavsif,nomi_ru:m.nomi_ru,tavsif_ru:m.tavsif_ru,toifa:m.toifa,narx:Math.round(m.narx),narx_matn:m.narx_matn,narx_matn_ru:m.narx_matn_ru,belgi:m.belgi,mavjud:m.mavjud!==false},isMain));
     });
-    // Savatda allaqachon bor mahsulotlarni nomi bo'yicha yangi menyuga o'tkazamiz.
+    // Savatdagi suvlarni (o'zbekcha) nomi bo'yicha yangi menyuga o'tkazamiz.
     var nc={};
     Object.keys(cart).forEach(function(id){
       var name=products[id]&&products[id].name;
       no.forEach(function(k){if(np[k].name===name&&np[k].mavjud)nc[k]=cart[id];});
     });
     products=np;order=no;cart=nc;
+    takePending();pending={};
     grid.innerHTML='';
     cards.forEach(function(c){grid.appendChild(c);});
     applyFilter();
@@ -691,16 +818,17 @@ footer a{color:inherit}
       var p=products[id],q=cart[id];
       var li=document.createElement('li');
       li.className='cart-row';
-      li.innerHTML='<div class="name">'+esc(p.name)+'<small>'+som(p.price)+' / dona</small></div>'+
-        '<div class="qty"><button type="button" data-act="minus" data-id="'+esc(id)+'" aria-label="Kamaytirish">−</button>'+
+      li.innerHTML='<div class="name">'+esc(p.label)+'<small>'+som(p.price)+' / '+esc(T.dona)+'</small></div>'+
+        '<div class="qty"><button type="button" data-act="minus" data-id="'+esc(id)+'" aria-label="'+esc(T.kamaytirish)+'">−</button>'+
         '<b>'+q+'</b>'+
-        '<button type="button" data-act="plus" data-id="'+esc(id)+'" aria-label="Ko‘paytirish">+</button></div>'+
+        '<button type="button" data-act="plus" data-id="'+esc(id)+'" aria-label="'+esc(T.kopaytirish)+'">+</button></div>'+
         '<div class="line-sum">'+som(q*p.price)+'</div>';
       list.appendChild(li);
     });
     empty.style.display=ids.length?'none':'';
     totalEl.textContent=som(total());
     orderBtn.disabled=!ids.length;
+    saveCart();
   }
 
   grid.addEventListener('click',function(e){
@@ -708,10 +836,10 @@ footer a{color:inherit}
     if(!b||b.disabled)return;
     var id=b.getAttribute('data-id');
     if(!products[id]||products[id].mavjud===false)return;
-    cart[id]=(cart[id]||0)+1;
+    cart[id]=Math.min(100,(cart[id]||0)+1);
     render();
-    b.textContent='Qo‘shildi ✓';
-    setTimeout(function(){b.textContent='Savatga';},1000);
+    b.textContent=T.qoshildi;
+    setTimeout(function(){b.textContent=T.savatga;},1000);
   });
 
   list.addEventListener('click',function(e){
@@ -719,9 +847,29 @@ footer a{color:inherit}
     if(!b)return;
     var id=b.getAttribute('data-id');
     if(!cart[id])return;
-    if(b.getAttribute('data-act')==='plus')cart[id]++;
+    if(b.getAttribute('data-act')==='plus')cart[id]=Math.min(100,cart[id]+1);
     else{cart[id]--;if(cart[id]<=0)delete cart[id];}
     render();
+  });
+
+  // Til tugmasi: tanlov eslab qolinadi, joriy bo'lim (#...) va ?filial=N saqlanadi.
+  function currentSection(){
+    var best='',secs=document.querySelectorAll('main section[id], #savat');
+    for(var i=0;i<secs.length;i++){
+      var r=secs[i].getBoundingClientRect();
+      if(r.top<=window.innerHeight*0.35&&r.bottom>90)best=secs[i].id;
+    }
+    return best?'#'+best:'';
+  }
+  document.querySelectorAll('.lang a[data-lang]').forEach(function(a){
+    a.addEventListener('click',function(e){
+      var lang=a.getAttribute('data-lang');
+      store('aqLang',lang);
+      if(lang===T.lang){e.preventDefault();return;}
+      e.preventDefault();
+      saveCart();
+      location.href=(lang==='ru'?'/ru/':'/')+(filial?'?filial='+filial:'')+currentSection();
+    });
   });
 
   // Buyurtma
@@ -744,10 +892,10 @@ footer a{color:inherit}
     order.forEach(function(id){
       if(!cart[id])return;
       var li=document.createElement('li');
-      li.textContent=products[id].name+' — '+cart[id]+' dona × '+som(products[id].price)+' = '+som(cart[id]*products[id].price);
+      li.textContent=products[id].label+' — '+cart[id]+' '+T.dona+' × '+som(products[id].price)+' = '+som(cart[id]*products[id].price);
       ol.appendChild(li);
     });
-    document.getElementById('orderTotal').textContent='Jami summa: '+som(total());
+    document.getElementById('orderTotal').textContent=T.jamiSumma+som(total());
   }
 
   // Telegram Mini App: sayt Telegram ichida ochilganda ishlaydi, oddiy brauzerda hech narsa qilmaydi.
@@ -768,7 +916,7 @@ footer a{color:inherit}
   }
   function tgShowClose(){
     if(!tg)return;
-    tg.MainButton.setText('Telegram oynasini yopish');
+    tg.MainButton.setText(T.tgYopish);
     tg.MainButton.show();
   }
   function tgHideClose(){if(tg)tg.MainButton.hide();}
@@ -797,45 +945,56 @@ footer a{color:inherit}
   }
   [fName,fPhone,fNote,fConsent].forEach(function(el){el.addEventListener('input',function(){el.classList.remove('invalid');msg.textContent='';});});
 
+  // Yandex Metrika maqsadi. Metrika yuklanmagan yoki bloklangan bo'lsa ham buyurtma ishlayveradi.
+  function goal(sum){
+    try{if(typeof window.ym==='function')window.ym(METRIKA,'reachGoal','buyurtma',{order_price:sum,currency:'UZS'});}catch(_){}
+  }
+
   form.addEventListener('submit',function(e){
     e.preventDefault();
     if(sending)return;
     msg.textContent='';errBox.hidden=true;
     var name=clean(fName.value),phone=clean(fPhone.value),note=clean(fNote.value);
+    // Serverga suvning o'zbekcha nomi yuboriladi (narx shu nom bo'yicha tekshiriladi).
     var items=order.filter(function(id){return cart[id]>0;}).map(function(id){return {id:id,name:products[id].name,price:products[id].price,qty:cart[id]};});
 
-    if(!items.length)return fail('Savat bo‘sh. Avval suv tanlang.');
-    if(name.length<2)return fail('Ismingizni kiriting.',fName);
-    if(name.length>60)return fail('Ism juda uzun (ko‘pi bilan 60 ta belgi).',fName);
-    if(!phoneOk(phone))return fail('Telefon raqamini to‘g‘ri kiriting, masalan: +998 90 123 45 67.',fPhone);
-    if(note.length>300)return fail('Izoh juda uzun (ko‘pi bilan 300 ta belgi).',fNote);
-    if(!fConsent.checked)return fail('Buyurtma berish uchun ma’lumotlaringiz ishlatilishiga rozilik belgisini qo‘ying.',fConsent);
+    if(!items.length)return fail(T.savatBosh);
+    if(name.length<2)return fail(T.ism,fName);
+    if(name.length>60)return fail(T.ismUzun,fName);
+    if(!phoneOk(phone))return fail(T.telefon,fPhone);
+    if(note.length>300)return fail(T.izohUzun,fNote);
+    if(!fConsent.checked)return fail(T.rozilik,fConsent);
     // Spamdan himoya: yashirin maydon, juda tez yuborish va qayta-qayta yuborish
     if(fHp.value)return;
-    if(Date.now()-openedAt<3000)return fail('Iltimos, bir necha soniya kutib, qaytadan bosing.');
-    var last=+localStorage.getItem('aqOrderAt')||0;
-    if(Date.now()-last<COOLDOWN)return fail('Buyurtma yaqinda yuborilgan. Iltimos, 1 daqiqadan so‘ng qayta urinib ko‘ring.');
+    if(Date.now()-openedAt<3000)return fail(T.kuting);
+    var last=+load('aqOrderAt')||0;
+    if(Date.now()-last<COOLDOWN)return fail(T.yaqinda);
 
-    sending=true;sendBtn.disabled=true;sendBtn.textContent='Yuborilmoqda…';
+    var sum=total();
+    var payload={name:name,phone:phone,note:note,items:items,filial:filial||undefined,consent:fConsent.checked,website:fHp.value,elapsed:Date.now()-openedAt};
+    if(RU)payload.til='ru';
+    sending=true;sendBtn.disabled=true;sendBtn.textContent=T.yuborilmoqda;
     fetch('/.netlify/functions/order',{
       method:'POST',
       headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({name:name,phone:phone,note:note,items:items,filial:filial||undefined,consent:fConsent.checked,website:fHp.value,elapsed:Date.now()-openedAt})
+      body:JSON.stringify(payload)
     }).then(function(r){
       return r.json().catch(function(){return {};}).then(function(d){if(!r.ok||!d.ok)throw new Error(d.error||'xato');});
     }).then(function(){
-      try{localStorage.setItem('aqOrderAt',String(Date.now()));}catch(_){}
-      cart={};render();form.reset();
+      store('aqOrderAt',String(Date.now()));
+      cart={};pending={};render();form.reset();
       form.hidden=true;doneBox.hidden=false;
       tgShowClose();
+      goal(sum);
     }).catch(function(){
-      msg.textContent='Xatolik yuz berdi.';
+      msg.textContent=T.xato;
       errBox.hidden=false;
     }).then(function(){
-      sending=false;sendBtn.disabled=false;sendBtn.textContent='Yuborish';
+      sending=false;sendBtn.disabled=false;sendBtn.textContent=T.yuborish;
     });
   });
 
+  takePending();
   render();
 })();
 </script>

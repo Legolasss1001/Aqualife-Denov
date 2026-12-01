@@ -31,6 +31,10 @@ exports.handler = async (event) => {
       narx_matn: m.narx_matn,
       belgi: m.belgi,
       mavjud: m.mavjud,
+      // Ruscha sahifa (/ru) uchun; bo'sh bo'lsa o'zbekchasi ko'rsatiladi.
+      nomi_ru: m.nomi_ru || null,
+      tavsif_ru: m.tavsif_ru || null,
+      narx_matn_ru: m.narx_matn_ru || null,
     }));
     return json(200, { ok: true, menyu }, true);
   } catch (err) {

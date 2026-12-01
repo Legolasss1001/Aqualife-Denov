@@ -127,7 +127,7 @@ h1{font-size:1.35rem;margin:0}h2{font-size:1.1rem;margin:26px 0 10px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .name{font-weight:700;font-size:1.05rem;flex:1 1 auto;word-break:break-word}
 .tag{display:inline-block;padding:2px 9px;border-radius:999px;font-size:.78rem;font-weight:800;background:#1FAE6B;color:#fff;margin-left:4px;vertical-align:middle}
-.tag.hit{background:#E53935}.tag.off{background:#6B7A90}
+.tag.hit{background:#E53935}.tag.off{background:#6B7A90}.tag.ru{background:#FFF4D6;color:#8A5A00;font-weight:700;font-size:.72rem}
 .muted{color:#4A5B75;font-size:.9rem;word-break:break-word}
 label{display:block;font-weight:600;font-size:.9rem;margin:10px 0 4px}
 input,select,textarea{width:100%;font:inherit;padding:10px 12px;border:1px solid #D5E1EF;border-radius:10px;background:#fff;color:inherit}
@@ -175,6 +175,9 @@ const FLASH = {
   toifa: ['❌ Toifa noto‘g‘ri', true],
   narx: ['❌ Narx 0 dan 10 000 000 gacha butun son bo‘lishi kerak', true],
   narx_matn: ['❌ Narx matni 40 belgidan oshmasin', true],
+  nomi_ru: ['❌ Nomi (RU) 2–80 belgidan iborat bo‘lishi kerak (yoki bo‘sh)', true],
+  tavsif_ru: ['❌ Tavsif (RU) 200 belgidan oshmasin', true],
+  narx_matn_ru: ['❌ Narx matni (RU) 40 belgidan oshmasin', true],
   belgi: ['❌ Belgi noto‘g‘ri', true],
   filial: [`❌ Filiallar soni 1 dan ${MAX_FILIAL} gacha bo‘lishi kerak`, true],
   baza: ['❌ Baza xatosi. Birozdan so‘ng qayta urinib ko‘ring', true],
@@ -199,11 +202,13 @@ function productBox(m, base, csrf) {
   const tags = [
     m.belgi ? `<span class="tag${m.belgi === 'Xit' ? ' hit' : ''}">${esc(m.belgi)}</span>` : '',
     m.mavjud ? '' : '<span class="tag off">Tugadi</span>',
+    m.nomi_ru ? '' : '<span class="tag ru" title="Ruscha nomi yo‘q — /ru sahifada o‘zbekcha nomi ko‘rinadi">RU yo‘q</span>',
   ].join('');
   const confirmText = JSON.stringify(`«${m.nomi}» o‘chirilsinmi?`);
   return `<div class="box${m.mavjud ? '' : ' off'}" id="m${m.id}">
   <div class="row"><div class="name">${esc(m.nomi)}${tags}</div></div>
   <div class="muted">${esc(m.narx_matn ? `${m.narx_matn} so‘m (narx: ${som(m.narx)})` : som(m.narx))}${m.tavsif ? ` · ${esc(m.tavsif)}` : ''}</div>
+  ${m.nomi_ru ? `<div class="muted">RU: ${esc(m.nomi_ru)}${m.tavsif_ru ? ` · ${esc(m.tavsif_ru)}` : ''}${m.narx_matn_ru ? ` · ${esc(m.narx_matn_ru)} сум` : ''}</div>` : ''}
   <form method="post" action="${esc(base)}" class="inline">${hidden('narx')}
     <input type="text" name="narx" inputmode="numeric" pattern="[0-9 ]*" value="${m.narx}" aria-label="Narx (so‘m)" required>
     <button type="submit">Narxni saqlash</button>
@@ -219,7 +224,10 @@ function productBox(m, base, csrf) {
       <label>Nomi</label><input type="text" name="nomi" maxlength="80" value="${esc(m.nomi)}" required>
       <label>Tavsif</label><input type="text" name="tavsif" maxlength="200" value="${esc(m.tavsif || '')}">
       <label>Toifa</label>${toifaSelect('toifa', m.toifa)}
+      <label>Nomi (RU)</label><input type="text" name="nomi_ru" maxlength="80" value="${esc(m.nomi_ru || '')}" lang="ru">
+      <label>Tavsif (RU)</label><input type="text" name="tavsif_ru" maxlength="200" value="${esc(m.tavsif_ru || '')}" lang="ru">
       <label>Narx matni (ixtiyoriy, masalan «42–46 ming»)</label><input type="text" name="narx_matn" maxlength="40" value="${esc(m.narx_matn || '')}">
+      <label>Narx matni (RU) (ixtiyoriy, masalan «42–46 тыс.»)</label><input type="text" name="narx_matn_ru" maxlength="40" value="${esc(m.narx_matn_ru || '')}" lang="ru">
       <label>Belgi</label>${belgiSelect(m.belgi)}
       <button type="submit" class="wide">Saqlash</button>
     </form>
@@ -246,6 +254,8 @@ ${groups}
   <input type="hidden" name="csrf" value="${esc(csrf)}"><input type="hidden" name="amal" value="yangi">
   <label>Nomi</label><input type="text" name="nomi" maxlength="80" required>
   <label>Tavsif</label><input type="text" name="tavsif" maxlength="200">
+  <label>Nomi (RU)</label><input type="text" name="nomi_ru" maxlength="80" lang="ru">
+  <label>Tavsif (RU)</label><input type="text" name="tavsif_ru" maxlength="200" lang="ru">
   <label>Toifa</label>${toifaSelect('toifa', db.TOIFALAR[0])}
   <label>Narx (so‘m)</label><input type="text" name="narx" inputmode="numeric" pattern="[0-9 ]*" required>
   <button type="submit" class="wide">Qo‘shish</button>
@@ -320,10 +330,18 @@ function productFields(form, { full }) {
   if (tavsif.length > 200) return { error: 'tavsif' };
   const toifa = String(form.toifa || '');
   if (!db.TOIFALAR.includes(toifa)) return { error: 'toifa' };
-  const fields = { nomi, tavsif: tavsif || null, toifa };
+  // Ruscha maydonlar ixtiyoriy: bo'sh bo'lsa /ru sahifada o'zbekchasi ko'rinadi.
+  const nomiRu = clean(form.nomi_ru);
+  if (nomiRu && (nomiRu.length < 2 || nomiRu.length > 80)) return { error: 'nomi_ru' };
+  const tavsifRu = clean(form.tavsif_ru);
+  if (tavsifRu.length > 200) return { error: 'tavsif_ru' };
+  const fields = { nomi, tavsif: tavsif || null, toifa, nomi_ru: nomiRu || null, tavsif_ru: tavsifRu || null };
   if (full) {
     const narxMatn = clean(form.narx_matn);
     if (narxMatn.length > 40) return { error: 'narx_matn' };
+    const narxMatnRu = clean(form.narx_matn_ru);
+    if (narxMatnRu.length > 40) return { error: 'narx_matn_ru' };
+    fields.narx_matn_ru = narxMatnRu || null;
     const belgi = String(form.belgi || '');
     if (belgi && !db.BELGILAR.includes(belgi)) return { error: 'belgi' };
     fields.narx_matn = narxMatn || null;

@@ -1,3 +1,5 @@
 [build]
   publish = "."
   functions = "netlify/functions"
+  # Ruscha sahifalar (ru/index.html, ru/privacy.html) index.html, privacy.html va til/ru.js dan yasaladi.
+  command = "node til/build.js"
