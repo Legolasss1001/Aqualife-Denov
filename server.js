@@ -49,7 +49,7 @@ const MIME = {
 };
 
 // Hech qachon berilmaydigan papkalar va fayllar (birinchi segment bo'yicha).
-const BLOCKED_DIRS = new Set(['netlify', 'supabase', 'node_modules', 'tmp', 'til']);
+const BLOCKED_DIRS = new Set(['netlify', 'supabase', 'node_modules', 'tmp', 'til', 'scripts', 'test']);
 const BLOCKED_FILES = new Set(['server.js', 'package.json', 'package-lock.json', 'netlify.toml']);
 
 // ---------- Netlify funksiyalari ----------

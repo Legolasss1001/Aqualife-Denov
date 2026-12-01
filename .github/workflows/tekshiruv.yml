@@ -1,0 +1,35 @@
+name: Tekshiruv
+
+# Har PR'da va main'ga har push'da testlar (npm test).
+# «Avtomatik Merj» shu workflow tugagach ishga tushadi va natijasiga qaraydi.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tekshiruv-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: npm test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Paketlarni o'rnatish
+        run: npm ci --no-audit --no-fund
+
+      - name: Testlar
+        run: npm test

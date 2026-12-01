@@ -1,17 +1,18 @@
 // Netlify (zaxira sayt) uchun ruscha sahifalarni fayl qilib yozadi: ru/index.html, ru/privacy.html.
-// netlify.toml → [build] command = "node til/build.js". Hostingda kerak emas (server.js o'zi yasaydi).
+// netlify.toml → [build] command = "node scripts/ru.js". Hostingda kerak emas (server.js o'zi yasaydi).
 //
-//   node til/build.js          — fayllarni yozadi (lug'atda topilmagan bo'laklar haqida ogohlantiradi)
-//   node til/build.js --check  — faqat tekshiradi; ogohlantirish bo'lsa 1 kodi bilan tugaydi
+//   node scripts/ru.js          — fayllarni yozadi (lug'atda topilmagan bo'laklar haqida ogohlantiradi)
+//   node scripts/ru.js --check  — faqat tekshiradi; ogohlantirish bo'lsa 1 kodi bilan tugaydi
 
 'use strict';
 
 const fs = require('fs');
 const path = require('path');
-const { SAHIFALAR, render } = require('./sahifa');
+const { SAHIFALAR, render } = require('../til/sahifa');
 
 const check = process.argv.includes('--check');
-const OUT = path.join(__dirname, '..', 'ru');
+const ROOT = path.join(__dirname, '..');
+const OUT = path.join(ROOT, 'ru');
 let warnCount = 0;
 
 if (!check) fs.mkdirSync(OUT, { recursive: true });
@@ -22,7 +23,7 @@ for (const name of Object.keys(SAHIFALAR)) {
   if (!check) {
     const file = path.join(OUT, `${name}.html`);
     fs.writeFileSync(file, html);
-    console.log(`✓ ${path.relative(path.join(__dirname, '..'), file)} (${Math.round(html.length / 1024)} KB)`);
+    console.log(`✓ ${path.relative(ROOT, file)} (${Math.round(html.length / 1024)} KB)`);
   }
 }
 

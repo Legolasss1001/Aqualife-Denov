@@ -1,6 +1,6 @@
 // Ruscha sahifalarni o'zbekcha sahifadan va til/ru.js lug'atidan yasaydi.
 //   - hostingda: server.js har so'rovda shu modulni chaqiradi (natija keshlanadi);
-//   - Netlify'da: til/build.js (netlify.toml → build.command) ru/index.html va ru/privacy.html yozadi.
+//   - Netlify'da: scripts/ru.js (netlify.toml → build.command) ru/index.html va ru/privacy.html yozadi.
 // Shuning uchun ruscha matn sahifa HTML'ida tayyor keladi (JavaScript'siz ham ko'rinadi).
 
 'use strict';

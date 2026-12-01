@@ -1,0 +1,76 @@
+name: Sayt nazorati
+
+# Har soatda (va qo'lda: Actions → Sayt nazorati → Run workflow) bosh sahifa va /ru/ ni tekshiradi.
+# Ochilmasa 1 daqiqadan keyin qayta tekshiradi; yana ochilmasa Telegram'ga «🔴 Sayt ochilmayapti» yozadi
+# va workflow qizil bo'ladi (sayt ochilmaguncha har soatda eslatadi).
+# Oldingi tekshiruv qizil bo'lib, endi sayt ochilsa — bir marta «🟢 Sayt yana ishlayapti».
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: sayt-nazorati
+  cancel-in-progress: false
+
+env:
+  SITE_URL: ${{ vars.SITE_URL || 'https://akvalife.uz' }}
+
+jobs:
+  tekshir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Saytni tekshirish
+        id: t1
+        continue-on-error: true
+        run: node scripts/tekshir.js "$SITE_URL"
+
+      - name: 1 daqiqadan keyin qayta tekshirish
+        id: t2
+        if: steps.t1.outcome == 'failure'
+        continue-on-error: true
+        run: |
+          sleep 60
+          node scripts/tekshir.js "$SITE_URL"
+
+      - name: "Telegram: 🔴 Sayt ochilmayapti"
+        if: steps.t2.outcome == 'failure'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SABAB: ${{ steps.t2.outputs.sabab }}
+        run: |
+          node scripts/telegram.js "$(printf '🔴 Sayt ochilmayapti\n%s\nSabab: %s' "$SITE_URL" "$SABAB")"
+          echo "::error::Sayt ochilmayapti: $SABAB"
+          exit 1
+
+      # Sayt ishlayapti: oldingi tekshiruv qizil bo'lgan bo'lsa — bir marta xabar.
+      - name: "Telegram: 🟢 Sayt yana ishlayapti"
+        if: steps.t2.outcome != 'failure'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          OLDINGI=$(gh api "repos/$REPO/actions/workflows/sayt-nazorati.yml/runs?status=completed&per_page=10" \
+            --jq "[.workflow_runs[] | select(.id != $RUN_ID)][0].conclusion // empty" || true)
+          echo "Oldingi tekshiruv: ${OLDINGI:-yo‘q}"
+          if [ "$OLDINGI" = "failure" ]; then
+            node scripts/telegram.js "$(printf '🟢 Sayt yana ishlayapti\n%s' "$SITE_URL")"
+          fi

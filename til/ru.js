@@ -5,7 +5,7 @@
 //   index, privacy — [o'zbekcha bo'lak, ruscha bo'lak] juftlari. O'zbekcha bo'lak HTML'dagi bilan
 //                    harfma-harf bir xil bo'lishi kerak (barcha uchragan joylari almashtiriladi).
 //                    index.html yoki privacy.html dagi matn o'zgartirilsa, shu yerdagi juftni ham
-//                    yangilang. Tekshirish: node til/build.js --check
+//                    yangilang. Tekshirish: node scripts/ru.js --check
 //   js             — index.html skriptidagi T obyekti (/*til*/ … /*til*/) uchun ruscha matnlar.
 //   menyu          — bazadagi menyuning ruscha ustunlarini birinchi marta to'ldirish uchun
 //                    (nomi_ru, tavsif_ru, narx_matn_ru). Keyin ularni faqat admin o'zgartiradi.

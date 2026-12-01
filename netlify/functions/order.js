@@ -42,6 +42,8 @@ const clean = (v) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : ''
 const som = (n) => n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' so‘m';
 
 const productByName = (name) => Object.keys(PRODUCTS).find((id) => PRODUCTS[id].name === clean(name));
+// Faqat ro'yxatdagi o'z kalitlar ("constructor", "__proto__" kabi nomlar mahsulot emas).
+const product = (id) => (typeof id === 'string' && Object.prototype.hasOwnProperty.call(PRODUCTS, id) ? PRODUCTS[id] : undefined);
 
 function phoneOk(v) {
   const d = v.replace(/\D/g, '');
@@ -112,6 +114,10 @@ exports.handler = async (event) => {
     }
   }
 
+  // Brauzer yuborgan narx bazadagi (yoki standart) narxdan farq qilsa — buyurtma rad etiladi
+  // (mijoz boshqa summani ko'rgan bo'ladi). Baza javob bermaganda (unchecked) tekshirilmaydi.
+  const priceChanged = (it, p) => it.price !== undefined && it.price !== null && Number(it.price) !== p.price;
+
   const seen = new Set();
   const lines = [];
   const dbItems = [];
@@ -131,7 +137,8 @@ exports.handler = async (event) => {
       }
       p = { name: m.nomi, price: m.narx };
       key = `m:${m.id}`;
-    } else if (unchecked && !PRODUCTS[it.id] && !productByName(it.name)) {
+      if (priceChanged(it, p)) return json(409, { ok: false, error: 'Narx o‘zgargan. Sahifani yangilang.' });
+    } else if (unchecked && !product(it.id) && !productByName(it.name)) {
       // Baza javob bermadi va mahsulot standart uchtasidan emas — brauzer yuborgan nom va narx.
       const nomi = clean(it.name);
       const price = Number(it.price);
@@ -140,14 +147,15 @@ exports.handler = async (event) => {
       }
       p = { name: nomi, price };
       key = `n:${nomi}`;
-    } else if (unchecked && !PRODUCTS[it.id]) {
+    } else if (unchecked && !product(it.id)) {
       // Baza javob bermadi: standart mahsulot nomi bo'yicha (narx — yuqoridagi ro'yxatdan).
       const id = productByName(it.name);
       p = PRODUCTS[id];
       key = `p:${id}`;
     } else {
-      p = PRODUCTS[it.id];
+      p = product(it.id);
       key = `p:${it.id}`;
+      if (p && !unchecked && priceChanged(it, p)) return json(409, { ok: false, error: 'Narx o‘zgargan. Sahifani yangilang.' });
     }
     if (!p || seen.has(key)) {
       return json(400, { ok: false, error: 'Savat noto‘g‘ri.' });
