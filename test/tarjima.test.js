@@ -35,3 +35,11 @@ test('lug‘at: «Yaxna ichimliklar» ruschaga o‘giriladi', () => {
   assert.ok(rule);
   assert.equal('Yaxna ichimliklar'.replace(rule[0], rule[1]), 'Прохладительные напитки');
 });
+
+test('lug‘at: bitta «Yahna ichimlik» — birlikda, apelsinli ichimlik tavsifi ruschada', () => {
+  const { menyu } = require('../til/ru');
+  const rule = menyu.nomi.find(([re]) => re.test('Yahna ichimlik'));
+  assert.ok(rule);
+  assert.equal('Yahna ichimlik'.replace(rule[0], rule[1]), 'Прохладительный напиток');
+  assert.equal(menyu.tavsif['0,5 litrlik apelsinli gazli ichimlik'], 'Апельсиновый газированный напиток 0,5 л');
+});

@@ -113,13 +113,32 @@ function ruTarjima(m) {
   };
 }
 
-// index.html dagi hozirgi menyu (kartochkalar tartibida: 5 L, 19 L, 10 L).
+// «0.5L ichimliklar» guruhidagi standart ichimlik (sahifada apelsinli gazli ichimlik rasmi bilan chiqadi).
+const ICHIMLIK_SEED = {
+  nomi: 'Yahna ichimlik',
+  tavsif: '0,5 litrlik apelsinli gazli ichimlik',
+  toifa: ICHIMLIKLAR,
+  narx: 15000,
+  belgi: null,
+  tartib: 4,
+};
+
+// Bo'sh bazaga yoziladigan menyu: index.html dagi suvlar (kartochkalar tartibida: 5 L, 19 L, 10 L) va ichimlik.
 // Narx matni bo'sh — sahifada narx o'zi «7 000 so'm» ko'rinishida chiqadi (hozirgidek).
 const MENU_SEED = [
   { nomi: '5 L ichimlik suvi', tavsif: 'Qadoqlangan ichimlik suvi', toifa: '5L suvlar', narx: 7000, belgi: null, tartib: 1 },
   { nomi: '19 L ichimlik suvi', tavsif: 'Qadoqlangan ichimlik suvi', toifa: '19L suvlar', narx: 12000, belgi: 'Xit', tartib: 2 },
   { nomi: '10 L ichimlik suvi', tavsif: 'Qadoqlangan ichimlik suvi', toifa: '10L suvlar', narx: 11000, belgi: null, tartib: 3 },
+  ICHIMLIK_SEED,
 ];
+
+// Bir martalik menyu qo'shimchalari (bazada belgilanadi — admin keyin o'chirsa, qayta qo'shilmaydi).
+const QOSHIMCHA = 'menyu_qoshimchalar';
+const CREATE_QOSHIMCHA = `
+create table if not exists ${QOSHIMCHA} (
+  nom       text primary key,
+  qoshilgan timestamptz not null default now()
+)`;
 
 // Jadvallarni yaratadi, "filial" ustunini qo'shadi va menyu bo'sh bo'lsa uni to'ldiradi.
 // Hammasi bitta tranzaksiyada, advisory lock bilan (ikki jarayon bir vaqtda to'ldirib yubormasligi uchun).
@@ -185,6 +204,30 @@ async function setupTables() {
           await client.query(`update ${MENU} set nomi_ru = $1 where id = $2 and nomi_ru is null`, [t.nomi_ru, m.id]);
         }
       }
+    }
+
+    // 0.5L ichimlik (bir marta): menyuda «0.5L ichimliklar» guruhida ham, «Yaxna/Yahna» nomli ham mahsulot
+    // bo'lmasa — standart ichimlik ruscha nomi bilan qo'shiladi. Masalan, ichimlik qo'shilishidan oldin
+    // to'ldirilgan bazaga (server). Hostingda ichimlik avvaldan bor — u yerda hech narsa o'zgarmaydi.
+    await client.query(CREATE_QOSHIMCHA);
+    const belgi = await client.query(`select 1 from ${QOSHIMCHA} where nom = $1`, ['ichimlik-0.5']);
+    if (!belgi.rowCount) {
+      const bor = await client.query(
+        `select 1 from ${MENU} where toifa = $1 or nomi ilike '%yaxna%' or nomi ilike '%yahna%' limit 1`,
+        [ICHIMLIKLAR],
+      );
+      if (!bor.rowCount) {
+        const m = ICHIMLIK_SEED;
+        const t = ruTarjima(m) || {};
+        await client.query(
+          `insert into ${MENU} (nomi, tavsif, toifa, narx, belgi, nomi_ru, tavsif_ru, tartib)
+           values ($1, $2, $3, $4, $5, $6, $7, (select coalesce(max(tartib), 0) + 1 from ${MENU}))
+           on conflict (nomi) do nothing`,
+          [m.nomi, m.tavsif, m.toifa, m.narx, m.belgi, t.nomi_ru || null, t.tavsif_ru || null],
+        );
+        console.log(`Menyu: «${m.nomi}» (${ICHIMLIKLAR}) qo'shildi`);
+      }
+      await client.query(`insert into ${QOSHIMCHA} (nom) values ($1) on conflict do nothing`, ['ichimlik-0.5']);
     }
     await client.query('commit');
   } catch (err) {
@@ -509,5 +552,5 @@ module.exports = {
   supabaseAllOrders,
   importOrders,
   // Testlar uchun (test/server.test.js): bo'sh bazaga yoziladigan menyu va uning ruscha tarjimasi.
-  _test: { MENU_SEED, ruTarjima },
+  _test: { MENU_SEED, ICHIMLIK_SEED, ruTarjima },
 };

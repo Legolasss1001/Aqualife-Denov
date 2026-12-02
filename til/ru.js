@@ -281,10 +281,12 @@ const menyu = {
     [/^(\d+) ?L ichimlik suvi$/i, 'Питьевая вода $1 л'],
     [/^(\d+) ?L gazlangan suv$/i, 'Газированная вода $1 л'],
     [/^(\d+) ?L gazlanmagan suv$/i, 'Негазированная вода $1 л'],
-    [/^ya[xh]na ichimlik(lar)?$/i, 'Прохладительные напитки'],
+    [/^ya[xh]na ichimliklar$/i, 'Прохладительные напитки'],
+    [/^ya[xh]na ichimlik$/i, 'Прохладительный напиток'],
   ],
   tavsif: {
     'Qadoqlangan ichimlik suvi': 'Питьевая вода в бутылях',
+    '0,5 litrlik apelsinli gazli ichimlik': 'Апельсиновый газированный напиток 0,5 л',
     'Gazlangan ichimlik suvi': 'Газированная питьевая вода',
     'Gazlanmagan ichimlik suvi': 'Негазированная питьевая вода',
   },
