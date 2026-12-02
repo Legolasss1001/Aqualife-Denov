@@ -7,6 +7,9 @@
 //  - /.netlify/functions/<nom> so'rovlarini netlify/functions/<nom>.js dagi
 //    exports.handler ga Netlify formatida uzatadi. Funksiyalar kodi o'zgarmaydi,
 //    shuning uchun sayt Netlify'da ham avvalgidek ishlayveradi.
+//  - SAYT_NUSXA=server (o'z serverimizdagi nusxa, server/sozlash.sh qo'yadi): Telegram bot hostingda qoladi —
+//    telegram (webhook) va telegram-setup funksiyalari, shuningdek Supabase'dan ko'chirish (kochirish) o'chiq.
+//  - HOST berilsa, faqat shu manzilda tinglaydi (serverda 127.0.0.1 — tashqaridan faqat Caddy orqali).
 
 'use strict';
 
@@ -17,7 +20,14 @@ const path = require('path');
 const ROOT = __dirname;
 const PORT = process.env.PORT || 3000;
 const FUNCTIONS_DIR = path.join(ROOT, 'netlify', 'functions');
-const FUNCTIONS = new Set(['order', 'telegram', 'telegram-setup', 'kochirish', 'zaxira', 'menyu', 'admin']);
+const SERVER_NUSXA = process.env.SAYT_NUSXA === 'server';
+// Serverdagi nusxa Telegram webhook'ini o'rnatmaydi va qabul qilmaydi (bot hostingda).
+const SERVER_OCHIQ = new Set(['telegram', 'telegram-setup', 'kochirish']);
+const FUNCTIONS = new Set(
+  ['order', 'telegram', 'telegram-setup', 'kochirish', 'zaxira', 'menyu', 'admin'].filter(
+    (n) => !SERVER_NUSXA || !SERVER_OCHIQ.has(n),
+  ),
+);
 const FUNCTION_PREFIX = '/.netlify/functions/';
 const MAX_BODY = 1024 * 1024; // 1 MB
 
@@ -49,7 +59,7 @@ const MIME = {
 };
 
 // Hech qachon berilmaydigan papkalar va fayllar (birinchi segment bo'yicha).
-const BLOCKED_DIRS = new Set(['netlify', 'supabase', 'node_modules', 'tmp', 'til', 'scripts', 'test']);
+const BLOCKED_DIRS = new Set(['netlify', 'supabase', 'node_modules', 'tmp', 'til', 'scripts', 'test', 'server']);
 const BLOCKED_FILES = new Set(['server.js', 'package.json', 'package-lock.json', 'netlify.toml']);
 
 // ---------- Netlify funksiyalari ----------
@@ -295,6 +305,6 @@ const server = http.createServer((req, res) => {
   }
 });
 
-server.listen(PORT, () => {
-  console.log(`Server ishga tushdi: port ${PORT}`);
+server.listen(PORT, process.env.HOST || undefined, () => {
+  console.log(`Server ishga tushdi: port ${PORT}${SERVER_NUSXA ? ' (serverdagi nusxa)' : ''}`);
 });

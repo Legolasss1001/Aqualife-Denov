@@ -23,6 +23,7 @@ on:
 
 permissions:
   contents: write
+  actions: write # qaytarishdan keyin «Serverga joylash»ni ishga tushirish uchun
 
 concurrency:
   group: deploy-hosting
@@ -158,6 +159,15 @@ jobs:
           git commit --amend --no-edit -m "$(git log -1 --format=%B)" -m "Avtomatik qaytarildi: joylashdan keyingi tekshiruv o'tmadi."
           # GITHUB_TOKEN bilan push yangi «Hostingga yuklash»ni ishga tushirmaydi — eski versiya shu yerda yuklanadi.
           git push origin main
+
+      # Serverdagi nusxa ham eski versiyaga qaytsin (GITHUB_TOKEN push'i «Serverga joylash»ni o'zi ishga tushirmaydi).
+      - name: Serverga ham eski versiyani joylash
+        if: steps.qaytar.outcome == 'success'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: gh api -X POST "repos/$REPO/actions/workflows/deploy-server.yml/dispatches" -f ref=main >/dev/null
 
       - name: Eski versiya — tmp/restart.txt
         if: steps.qaytar.outcome == 'success'

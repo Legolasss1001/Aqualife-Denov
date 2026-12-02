@@ -508,4 +508,6 @@ module.exports = {
   countOrders,
   supabaseAllOrders,
   importOrders,
+  // Testlar uchun (test/server.test.js): bo'sh bazaga yoziladigan menyu va uning ruscha tarjimasi.
+  _test: { MENU_SEED, ruTarjima },
 };

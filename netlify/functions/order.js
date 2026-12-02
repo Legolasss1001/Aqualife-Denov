@@ -183,6 +183,8 @@ exports.handler = async (event) => {
   // 2) So'ng Telegram'ga yuboramiz
   const text = [
     '🆕 Yangi buyurtma (Aqualife-Denov)',
+    // O'z serverimizdagi nusxa (server.akvalife.uz) — SAYT_NUSXA=server (server/sozlash.sh).
+    ...(process.env.SAYT_NUSXA === 'server' ? ['🖥 Server'] : []),
     ...(til === 'ru' ? ['🌐 RU'] : []),
     ...(filial ? [`🪑 Filial ${filial}`] : []),
     ...(unchecked ? ['⚠️ Narxlar tekshirilmadi (baza javob bermadi)'] : []),

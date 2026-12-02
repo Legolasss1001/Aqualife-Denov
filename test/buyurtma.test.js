@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 
 for (const k of Object.keys(process.env)) {
-  if (/^(PG|SUPABASE_|TELEGRAM_|Telegram_)/.test(k)) delete process.env[k];
+  if (/^(PG|SUPABASE_|TELEGRAM_|Telegram_|SAYT_NUSXA)/.test(k)) delete process.env[k];
 }
 process.env.TELEGRAM_BOT_TOKEN = 'test-token';
 process.env.TELEGRAM_CHAT_ID = '1';
@@ -70,6 +70,24 @@ test('to‘g‘ri buyurtma qabul qilinadi va Telegram’ga (soxta) yuboriladi', 
   assert.match(sent[0], /19 L ichimlik suvi — 2 dona × 12 000 so‘m = 24 000 so‘m/);
   assert.match(sent[0], /Jami summa: 24 000 so‘m/);
   assert.doesNotMatch(sent[0], /🌐 RU/);
+});
+
+test('serverdagi nusxadan (SAYT_NUSXA=server) kelgan buyurtmada «🖥 Server» qatori bor', async () => {
+  const h = loadOrder();
+  process.env.SAYT_NUSXA = 'server';
+  try {
+    const r = await call(h, { items: [item19], til: 'ru' });
+    assert.equal(r.status, 200);
+  } finally {
+    delete process.env.SAYT_NUSXA;
+  }
+  assert.match(sent[0], /^🆕 Yangi buyurtma \(Aqualife-Denov\)\n🖥 Server\n🌐 RU\n/);
+});
+
+test('hostingdagi buyurtmada «🖥 Server» qatori yo‘q', async () => {
+  const r = await call(loadOrder(), { items: [item19] });
+  assert.equal(r.status, 200);
+  assert.doesNotMatch(sent[0], /🖥 Server/);
 });
 
 test('ruscha sahifadan kelgan buyurtmada «🌐 RU» qatori bor, xabar o‘zbekcha', async () => {

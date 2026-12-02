@@ -88,7 +88,8 @@ Siz Claude Code'ga vazifa berasiz → Claude `claude/...` shoxchada ishlab PR oc
 | **Tekshiruv** | har PR'da, `main` ga har push'da | `npm test` (bazasiz va Telegram'siz) |
 | **Avtomatik Merj** | «Tekshiruv» PR uchun tugaganda | shartlarga mos PR'ni squash Merj qiladi va «Hostingga yuklash»ni ishga tushiradi |
 | **Hostingga yuklash** | `main` ga push, «Avtomatik Merj»dan keyin, qo'lda | FTPS orqali yuklash, ~1–2 daqiqadan keyin saytni tekshirish, kerak bo'lsa eski versiyani qaytarish, Telegram |
-| **Sayt nazorati** | har soatda (`:17` da) va qo'lda | bosh sahifa va `/ru/` ochiladimi; Telegram |
+| **Serverga joylash** | `main` ga push, «Avtomatik Merj»dan keyin, qo'lda | o'z serverimizga (server.akvalife.uz) joylash va tekshirish, Telegram — pastda «Server» bo'limi |
+| **Sayt nazorati** | har soatda (`:17` da) va qo'lda | hosting (akvalife.uz) va server (server.akvalife.uz): bosh sahifa va `/ru/` ochiladimi; Telegram |
 
 **Testlar** (`npm test`, Node'ning o'z `node --test` vositasi, qo'shimcha kutubxonasiz): `server.js` bazasiz ishga tushiriladi va `/`, `/ru/`, `/privacy`, `/ru/privacy`, `/admin` tekshiriladi (Metrika, hreflang, asosiy bo'limlar); `node scripts/ru.js --check`; buyurtma funksiyasi noto'g'ri buyurtmalarni (bo'sh ism, noto'g'ri telefon, menyuda yo'q suv, o'zgartirilgan narx va h.k.) rad etishi. Testlar haqiqiy Telegram'ga yozmaydi va haqiqiy bazaga ulanmaydi.
 
@@ -113,7 +114,7 @@ Hammasi bajarilsa:
 - Qaytarishdan keyin ham ochilmasa — «🆘 Sayt ochilmayapti, darhol tekshiring».
 - Sayt yuklashdan **oldin** ham ochilmayotgan bo'lsa (hosting yoki baza muammosi), o'zgarish qaytarilmaydi — darhol «🆘» xabari keladi.
 
-**Sayt nazorati:** ochilmasa 1 daqiqadan keyin qayta tekshiradi; yana ochilmasa «🔴 Sayt ochilmayapti» (sayt tiklanguncha har soatda) va workflow qizil bo'ladi. Sayt qayta ishlaganda bir marta «🟢 Sayt yana ishlayapti».
+**Sayt nazorati:** hosting va serverni alohida tekshiradi (server — faqat `SERVER_HOST` siri bo'lsa). Ochilmasa 1 daqiqadan keyin qayta tekshiradi; yana ochilmasa «🔴 Sayt ochilmayapti — Hosting» yoki «… — Server» (sayt tiklanguncha har soatda) va workflow qizil bo'ladi. Sayt qayta ishlaganda bir marta «🟢 Sayt yana ishlayapti — …».
 
 ### «Oxirgi o'zgarishni bekor qil»
 
@@ -139,3 +140,60 @@ Repozitoriy ochiq (public) — GitHub Actions daqiqalari bepul va cheklanmagan. 
 | Tekshiruv (har PR yangilanishi va `main` ga push) | ~1 daq. | o'zgarishlar soniga qarab |
 | Avtomatik Merj | <1 daq. | o'zgarishlar soniga qarab |
 | Hostingga yuklash (kutish va tekshiruv bilan) | ~3–5 daq., qaytarishda ~8 daq. | o'zgarishlar soniga qarab |
+| Serverga joylash (testlar, sozlash, tekshiruv) | ~2–4 daq. (birinchi marta ~5–8 daq.) | o'zgarishlar soniga qarab |
+
+## Server (server.akvalife.uz)
+
+Saytning nusxasi o'z serverimizda ham ishlaydi: Hetzner Cloud, Ubuntu 26.04 (x86_64), manzil **https://server.akvalife.uz**. Jonli sayt (akvalife.uz) hostingda qoladi, Telegram bot ham hostingda — serverdagi nusxa Telegram webhook'ini o'rnatmaydi va o'zgartirmaydi (`telegram`, `telegram-setup`, `kochirish` funksiyalari serverda o'chiq). Serverdagi nusxadan kelgan buyurtmada Telegram xabarida **«🖥 Server»** qatori bo'ladi. Qidiruv tizimlari serverdagi nusxani indekslamaydi (`X-Robots-Tag: noindex`). Admin panel serverda yopiq (`ADMIN_PAROL` berilmaydi).
+
+Serverda avvaldan **OpenClaw** (Telegram bot, `127.0.0.1:18789`) ishlaydi — sayt unga, uning fayllari, xizmatlari va Node.js'iga tegmaydi.
+
+Serverga qo'lda kirish shart emas: hamma narsani **«Serverga joylash»** workflow'i SSH orqali qiladi (`main` yangilanganda, «Avtomatik Merj»dan keyin va *Actions → Serverga joylash → Run workflow*).
+
+### Qaysi kalitlar kerak
+
+GitHub → *Settings → Secrets and variables → Actions → Secrets*:
+
+| Sir | Nima |
+| --- | --- |
+| `SERVER_HOST` | serverning IP manzili. Bo'lmasa workflow yiqilmaydi — faqat ogohlantiradi, «Sayt nazorati» serverni tekshirmaydi |
+| `SERVER_SSH_KEY` | SSH **yopiq** kaliti (parolsiz, masalan ed25519). Uning **ochiq** qismi serverdagi `root` foydalanuvchisining `~/.ssh/authorized_keys` faylida bo'lishi kerak (bir marta qo'shiladi: serverni sozlagan odam yoki Hetzner Cloud Console'dagi veb-konsol orqali) |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | avvaldan bor; serverdagi `.env` ga ham yoziladi (buyurtmalar shu chatga keladi) |
+
+*Variables* (ixtiyoriy): `SERVER_USER` — SSH foydalanuvchisi (standart `root`; boshqa foydalanuvchi bo'lsa, unga parolsiz `sudo` kerak), `SERVER_URL` — tekshiriladigan manzil (standart `https://server.akvalife.uz`).
+
+Bundan tashqari: DNS'da `server.akvalife.uz` uchun **A yozuvi** server IP manziliga qaragan bo'lishi kerak (Caddy SSL sertifikatini shundagina oladi). Hetzner Cloud Firewall ishlatilsa, unda ham 22, 80 va 443 ochiq bo'lsin.
+
+### Serverda nima sozlanadi (`server/sozlash.sh`)
+
+Skript har joylashda ishga tushadi va qayta ishga tushirilsa ham xato bermaydi — faqat o'zgarganini o'zgartiradi.
+
+- **Tizim yangilanadi** (kuniga ko'pi bilan bir marta) va **avtomatik xavfsizlik yangilanishlari** (unattended-upgrades) yoqiladi. Server o'zi qayta yoqilmaydi; `nodejs`/`npm` paketlari (OpenClaw'niki bo'lishi mumkin) yangilanmaydi.
+- **Firewall (ufw):** kiruvchi faqat 22, 80, 443; chiquvchi cheklanmaydi. Yoqishdan oldin 22-port qoidasi borligi va SSH 22-portda ekani tekshiriladi. Boshqa kiruvchi ruxsatlar olib tashlanadi.
+- **SSH:** parol bilan kirish o'chiriladi, faqat kalit (`/etc/ssh/sshd_config.d/00-akvalife.conf`). `authorized_keys` dagi kalitlarga tegilmaydi; birorta ham kalit bo'lmasa, parol o'chirilmaydi.
+- **Node.js 22:** serverda Node.js 22 yoki yangisi bo'lsa (`/usr/bin/node`), o'sha ishlatiladi — qayta o'rnatilmaydi va pasaytirilmaydi. Bo'lmasa, sayt uchun alohida Node.js 22 `/opt/akvalife-node` ga o'rnatiladi (nodejs.org, nazorat summasi tekshiriladi) — tizimdagi Node.js o'zgarmaydi.
+- **PostgreSQL:** `akvalife` bazasi va foydalanuvchisi. Parol serverning o'zida tasodifiy yaratiladi va faqat `.env` ga yoziladi. Kam xotira sozlamalari (`shared_buffers` 128 MB, 20 ta ulanish, faqat `localhost`) — 4 GB serverning yarmi OpenClaw'ga qoladi. Jadvallar sayt birinchi ishga tushganda o'zi yaratiladi, menyu hozirgi suvlar bilan (ruscha nomlari bilan) to'ldiriladi.
+- **Sayt foydalanuvchisi** `akvalife` (tizimga kira olmaydi), kod — `/srv/akvalife` (root'ga tegishli, sayt faqat o'qiydi).
+- **`/srv/akvalife/.env`** — faqat `akvalife` foydalanuvchisi o'qiy oladi: `PG*` (serverdagi baza), `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` (GitHub Secrets'dan, SSH orqali kirishga beriladi — logga chiqmaydi). Qo'lda qo'shilgan qatorlar saqlanadi.
+- **systemd xizmati `akvalife`:** `server.js` (`127.0.0.1:3080`); to'xtasa 3 soniyada, server qayta yoqilganda o'zi ishga tushadi.
+- **Caddy:** `server.akvalife.uz` → sayt; bepul SSL sertifikatini o'zi oladi va yangilaydi; javoblarda `X-Robots-Tag: noindex`. Caddyfile'da boshqa saytlar bo'lsa, ularga tegilmaydi.
+
+### Joylash qanday o'tadi
+
+testlar → ruscha sahifalar (`node scripts/ru.js --check`) → kod serverga yuboriladi (faqat git'dagi fayllar; `.git`, testlar, workflow'lar va hujjatlarsiz) → `server/sozlash.sh` → `server/joylash.sh tayyorla` (`npm ci --omit=dev` — faqat kerakli paketlar) → `server/joylash.sh almashtir` (xizmat qayta ishga tushadi; sahifa yoki menyu ochilmasa — **avvalgi versiya o'zi qaytariladi**) → `https://server.akvalife.uz`, `/ru/`, `/privacy` va menyu tekshiriladi → Telegram: «🖥 Server yangilandi» + havola, ishlamasa «❌ Serverga joylash ishlamadi» + sabab.
+
+**SSH barmoq izi:** birinchi ulanishda serverning kaliti `server/known_hosts` ga yozilib `main` ga saqlanadi (IP manzilsiz); keyingi joylashlarda server shu bilan tekshiriladi — mos kelmasa, ulanilmaydi. Server qayta o'rnatilsa yoki boshqa serverga o'tilsa, `server/known_hosts` faylini o'chiring (Claude'ga ayting) — keyingi joylashda yangisi saqlanadi.
+
+Hostingdagi yangilanish ishlamay, eski versiya qaytarilsa, «Hostingga yuklash» serverga ham eski versiyani joylaydi.
+
+### Serverni qayta sozlash
+
+*Actions → Serverga joylash → Run workflow* (maydonlarni bo'sh qoldiring). Sozlash va joylash qaytadan o'tadi. Telegram kalitlari o'zgarsa — GitHub Secrets'ni yangilab, shu workflow'ni ishga tushiring. Server qayta yoqilishi kerak bo'lsa (yadro yangilanganda), workflow logida ogohlantirish chiqadi — server avtomatik qayta yoqilmaydi (OpenClaw to'xtab qolmasin).
+
+### Kerak bo'lmasa — o'chirish
+
+1. *Actions → Serverga joylash → Run workflow* → **«ochirish»** maydoniga `OCHIRISH` deb yozing. `server/ochirish.sh` xizmatni, Caddy'dagi `server.akvalife.uz` sozlamasini, bazani (oldin uning oxirgi nusxasi serverda `/root/akvalife-oxirgi-zaxira-SANA.sql.gz` ga olinadi), `/srv/akvalife`, sayt foydalanuvchisini va saytning alohida Node.js'ini o'chiradi. Firewall, SSH sozlamasi, avtomatik yangilanishlar va OpenClaw qoladi. Telegram: «🗑 Serverdagi sayt o'chirildi».
+2. Keyin GitHub Secrets'dan `SERVER_HOST` ni o'chiring — aks holda keyingi o'zgarishda sayt qayta joylanadi. «Sayt nazorati» ham serverni tekshirishni to'xtatadi.
+3. DNS'dagi `server.akvalife.uz` yozuvini o'chirishingiz mumkin.
+
+**Sinov:** skriptlar Ubuntu 26.04 konteynerida (systemd bilan) sinalgan: toza server va Node.js 22 allaqachon o'rnatilgan server, qayta ishga tushirish, server qayta yoqilishi, xato versiyani qaytarish, SSH barmoq izini tekshirish va o'chirish. `npm test` (`test/server.test.js`) skriptlar va workflow'ning asosiy qoidalarini tekshiradi.
