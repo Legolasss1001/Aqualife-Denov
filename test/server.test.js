@@ -107,21 +107,37 @@ test.describe('server.js (SAYT_NUSXA=server)', () => {
 
 // ---------- Bo'sh baza: menyu hozirgi suvlar bilan, ruscha nomlari bilan ----------
 
-test('bo‘sh bazaga yoziladigan menyu = sahifadagi hozirgi suvlar, ruscha nom va tavsif bilan', () => {
-  const { MENU_SEED, ruTarjima } = require('../netlify/lib/db')._test;
+test('bo‘sh bazaga yoziladigan menyu = sahifadagi hozirgi suvlar va 0.5L ichimlik, ruscha nom va tavsif bilan', () => {
+  const { MENU_SEED, ICHIMLIK_SEED, ruTarjima } = require('../netlify/lib/db')._test;
   const html = oqi('index.html');
   // index.html dagi standart menyu: '5':{name:'5 L ichimlik suvi',label:T.n5,price:7000}
   const sahifa = [...html.matchAll(/'(\d+)':\{name:'([^']+)',label:T\.n\d+,price:(\d+)\}/g)].map((m) => ({ nomi: m[2], narx: Number(m[3]) }));
   assert.equal(sahifa.length, 3, 'index.html dagi standart menyu topilmadi');
+  const suvlar = MENU_SEED.filter((m) => m !== ICHIMLIK_SEED);
   assert.deepEqual(
-    MENU_SEED.map((m) => ({ nomi: m.nomi, narx: m.narx })).sort((a, b) => a.narx - b.narx),
+    suvlar.map((m) => ({ nomi: m.nomi, narx: m.narx })).sort((a, b) => a.narx - b.narx),
     sahifa.sort((a, b) => a.narx - b.narx),
   );
-  for (const m of MENU_SEED) {
+  for (const m of suvlar) {
     const t = ruTarjima(m);
     assert.match(t.nomi_ru || '', /^Питьевая вода \d+ л$/, m.nomi);
     assert.equal(t.tavsif_ru, 'Питьевая вода в бутылях', m.nomi);
   }
+
+  // 0.5L ichimlik: o'z guruhida (sahifa unga apelsinli ichimlik rasmini qo'yadi), ruscha nomi va tavsifi bor.
+  assert.ok(MENU_SEED.includes(ICHIMLIK_SEED));
+  assert.equal(ICHIMLIK_SEED.toifa, '0.5L ichimliklar');
+  assert.ok(html.includes("lit==='0.5'?'drink-photo'"), 'sahifa 0.5L guruhiga ichimlik rasmini qo‘yadi');
+  const t = ruTarjima(ICHIMLIK_SEED);
+  assert.equal(t.nomi_ru, 'Прохладительный напиток');
+  assert.equal(t.tavsif_ru, 'Апельсиновый газированный напиток 0,5 л');
+});
+
+test('ichimlik ilgari to‘ldirilgan bazaga bir marta qo‘shiladi (hostingdagi ichimlik takrorlanmaydi)', () => {
+  const db = oqi('netlify/lib/db.js');
+  assert.match(db, /select 1 from \$\{QOSHIMCHA\} where nom = \$1`, \['ichimlik-0\.5'\]/, 'bir martalik belgi');
+  assert.match(db, /where toifa = \$1 or nomi ilike '%yaxna%' or nomi ilike '%yahna%'/, 'ichimlik bor bo‘lsa qo‘shilmaydi');
+  assert.ok(db.includes('on conflict (nomi) do nothing'));
 });
 
 // ---------- server/sozlash.sh va server/joylash.sh ----------
