@@ -14,6 +14,16 @@ joylashdan keyingi tekshiruv → Telegram. Batafsil: README.md → «Avtomatik i
 - **Ikki til.** O'zbekcha matn (`index.html`, `privacy.html`) o'zgarsa, ruschasini ham yangilang: lug'at — `til/ru.js` (`[o'zbekcha, ruscha]` juftlari va skriptdagi `T` obyekti uchun `js` bo'limi). Tekshirish: `node scripts/ru.js --check`.
 - **Joylashdan keyingi tekshiruv** kutadigan matnlar `scripts/tekshir.js` dagi `SAHIFALAR` ro'yxatida. Shu matnlar sahifada o'zgarsa, ro'yxatni ham yangilang (aks holda yangilanish avtomatik qaytariladi). `npm test` buni tekshiradi.
 
+## Server (server.akvalife.uz)
+
+Saytning nusxasi o'z serverimizda ham ishlaydi (Hetzner, Ubuntu 26.04). Batafsil: README.md → «Server».
+
+- Joylash — «Serverga joylash» workflow'i (SSH): `server/sozlash.sh` (serverni sozlash, qayta ishga tushirsa bo'ladi) → `server/joylash.sh` (npm ci, xizmat, ishlamasa eski versiya). O'chirish — `server/ochirish.sh` (Run workflow → `ochirish` = `OCHIRISH`).
+- Kalitlar (GitHub Secrets): `SERVER_HOST` (IP), `SERVER_SSH_KEY` (yopiq kalit), `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`. Serverdagi `/srv/akvalife/.env` ni sozlash.sh yozadi; PG paroli serverning o'zida yaratiladi.
+- Serverda **OpenClaw** (Telegram bot, 127.0.0.1:18789) bor — unga, uning fayllari, xizmatlari va Node.js'iga tegmang. Jonli sayt (akvalife.uz) va Telegram bot hostingda qoladi: serverdagi nusxa (`SAYT_NUSXA=server`) webhook'ni o'rnatmaydi, buyurtma xabarida «🖥 Server» qatori bor.
+- `server/known_hosts` — serverning SSH barmoq izi (workflow birinchi ulanishda saqlaydi). Server qayta o'rnatilsa — o'chiring.
+- Skriptlarni o'zgartirsangiz: `bash -n`, `shellcheck` va `test/server.test.js`.
+
 ## «Oxirgi o'zgarishni bekor qil»
 
 Foydalanuvchi shunday so'rasa: main'dagi oxirgi o'zgarish commitini toping (`git log origin/main`), uni `git revert` qiluvchi `claude/bekor-...` shoxcha va PR oching (PR matnida nima bekor qilinayotganini yozing). Testlar o'tsa, PR avtomatik Merj qilinadi va sayt qayta joylanadi.

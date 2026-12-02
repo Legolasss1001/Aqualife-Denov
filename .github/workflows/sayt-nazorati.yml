@@ -1,9 +1,10 @@
 name: Sayt nazorati
 
-# Har soatda (va qo'lda: Actions → Sayt nazorati → Run workflow) bosh sahifa va /ru/ ni tekshiradi.
-# Ochilmasa 1 daqiqadan keyin qayta tekshiradi; yana ochilmasa Telegram'ga «🔴 Sayt ochilmayapti» yozadi
-# va workflow qizil bo'ladi (sayt ochilmaguncha har soatda eslatadi).
-# Oldingi tekshiruv qizil bo'lib, endi sayt ochilsa — bir marta «🟢 Sayt yana ishlayapti».
+# Har soatda (va qo'lda: Actions → Sayt nazorati → Run workflow) ikkala saytni alohida tekshiradi:
+#   Hosting — akvalife.uz (SITE_URL) va Server — server.akvalife.uz (SERVER_URL; faqat SERVER_HOST siri bo'lsa).
+# Har birida bosh sahifa va /ru/. Ochilmasa 1 daqiqadan keyin qayta tekshiradi; yana ochilmasa Telegram'ga
+# «🔴 Sayt ochilmayapti» (qaysi sayt ekani bilan) yozadi va workflow qizil bo'ladi (sayt ochilmaguncha har
+# soatda eslatadi). Shu saytning oldingi tekshiruvi qizil bo'lib, endi ochilsa — bir marta «🟢 Sayt yana ishlayapti».
 
 on:
   schedule:
@@ -18,26 +19,53 @@ concurrency:
   group: sayt-nazorati
   cancel-in-progress: false
 
-env:
-  SITE_URL: ${{ vars.SITE_URL || 'https://akvalife.uz' }}
-
 jobs:
   tekshir:
+    name: ${{ matrix.nom }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - nom: Hosting
+            url: ${{ vars.SITE_URL || 'https://akvalife.uz' }}
+          - nom: Server
+            url: ${{ vars.SERVER_URL || 'https://server.akvalife.uz' }}
+            faqat_server_bolsa: true
+    env:
+      NOM: ${{ matrix.nom }}
+      URL: ${{ matrix.url }}
     steps:
+      # Server hali sozlanmagan bo'lsa (SERVER_HOST yo'q) — tekshirilmaydi.
+      - name: Tekshirish kerakmi
+        id: kerak
+        env:
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          FAQAT_SERVER: ${{ matrix.faqat_server_bolsa }}
+        run: |
+          if [ "$FAQAT_SERVER" = "true" ] && [ -z "$SERVER_HOST" ]; then
+            echo "Server sozlanmagan (SERVER_HOST yo‘q) — $URL tekshirilmaydi."
+            echo "ha=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ha=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/checkout@v4
+        if: steps.kerak.outputs.ha == 'true'
         with:
           sparse-checkout: scripts
 
       - uses: actions/setup-node@v4
+        if: steps.kerak.outputs.ha == 'true'
         with:
           node-version: 22
 
       - name: Saytni tekshirish
         id: t1
+        if: steps.kerak.outputs.ha == 'true'
         continue-on-error: true
-        run: node scripts/tekshir.js "$SITE_URL"
+        run: node scripts/tekshir.js "$URL"
 
       - name: 1 daqiqadan keyin qayta tekshirish
         id: t2
@@ -45,7 +73,7 @@ jobs:
         continue-on-error: true
         run: |
           sleep 60
-          node scripts/tekshir.js "$SITE_URL"
+          node scripts/tekshir.js "$URL"
 
       - name: "Telegram: 🔴 Sayt ochilmayapti"
         if: steps.t2.outcome == 'failure'
@@ -54,13 +82,13 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           SABAB: ${{ steps.t2.outputs.sabab }}
         run: |
-          node scripts/telegram.js "$(printf '🔴 Sayt ochilmayapti\n%s\nSabab: %s' "$SITE_URL" "$SABAB")"
-          echo "::error::Sayt ochilmayapti: $SABAB"
+          node scripts/telegram.js "$(printf '🔴 Sayt ochilmayapti — %s\n%s\nSabab: %s' "$NOM" "$URL" "$SABAB")"
+          echo "::error::$NOM ($URL) ochilmayapti: $SABAB"
           exit 1
 
-      # Sayt ishlayapti: oldingi tekshiruv qizil bo'lgan bo'lsa — bir marta xabar.
+      # Sayt ishlayapti: shu saytning oldingi tekshiruvi qizil bo'lgan bo'lsa — bir marta xabar.
       - name: "Telegram: 🟢 Sayt yana ishlayapti"
-        if: steps.t2.outcome != 'failure'
+        if: steps.kerak.outputs.ha == 'true' && steps.t2.outcome != 'failure'
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -68,9 +96,15 @@ jobs:
           REPO: ${{ github.repository }}
           RUN_ID: ${{ github.run_id }}
         run: |
-          OLDINGI=$(gh api "repos/$REPO/actions/workflows/sayt-nazorati.yml/runs?status=completed&per_page=10" \
-            --jq "[.workflow_runs[] | select(.id != $RUN_ID)][0].conclusion // empty" || true)
-          echo "Oldingi tekshiruv: ${OLDINGI:-yo‘q}"
+          OLDINGI_RUN=$(gh api "repos/$REPO/actions/workflows/sayt-nazorati.yml/runs?status=completed&per_page=10" \
+            --jq "[.workflow_runs[] | select(.id != $RUN_ID)][0].id // empty" || true)
+          OLDINGI=""
+          if [ -n "$OLDINGI_RUN" ]; then
+            # Shu saytning ishi (job nomi — «Hosting» yoki «Server»); eski (matritsasiz) ishlarda nomi «tekshir».
+            OLDINGI=$(gh api "repos/$REPO/actions/runs/$OLDINGI_RUN/jobs?per_page=20" \
+              --jq "[.jobs[] | select(.name == \"$NOM\" or (\"$NOM\" == \"Hosting\" and .name == \"tekshir\"))][0].conclusion // empty" || true)
+          fi
+          echo "Oldingi tekshiruv ($NOM): ${OLDINGI:-yo‘q}"
           if [ "$OLDINGI" = "failure" ]; then
-            node scripts/telegram.js "$(printf '🟢 Sayt yana ishlayapti\n%s' "$SITE_URL")"
+            node scripts/telegram.js "$(printf '🟢 Sayt yana ishlayapti — %s\n%s' "$NOM" "$URL")"
           fi

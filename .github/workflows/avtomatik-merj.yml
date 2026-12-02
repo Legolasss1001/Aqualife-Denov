@@ -10,7 +10,7 @@ name: Avtomatik Merj
 #   - .github/ papkasidagi fayllarni o'zgartirmaydi (aks holda izoh qoldiriladi — egasi o'zi Merj qiladi);
 #   - testlar o'tgan va tekshirilgan commit hali ham PR'ning oxirgi commiti.
 # Merj (squash) GITHUB_TOKEN bilan qilinadi — bunday Merj push orqali boshqa workflow'ni ishga tushirmaydi,
-# shuning uchun «Hostingga yuklash» workflow_dispatch orqali alohida ishga tushiriladi.
+# shuning uchun «Hostingga yuklash» va «Serverga joylash» workflow_dispatch orqali alohida ishga tushiriladi.
 
 on:
   workflow_run:
@@ -101,3 +101,11 @@ jobs:
           gh api -X POST "repos/$REPO/actions/workflows/deploy-hosting.yml/dispatches" \
             -f ref=main -f "inputs[pr]=$N" >/dev/null
           echo "«Hostingga yuklash» ishga tushirildi."
+
+          # O'z serverimiz (server.akvalife.uz). SERVER_HOST bo'lmasa, u faqat ogohlantirish bilan tugaydi.
+          if gh api -X POST "repos/$REPO/actions/workflows/deploy-server.yml/dispatches" \
+            -f ref=main -f "inputs[pr]=$N" >/dev/null; then
+            echo "«Serverga joylash» ishga tushirildi."
+          else
+            echo "::warning::«Serverga joylash»ni ishga tushirib bo'lmadi."
+          fi

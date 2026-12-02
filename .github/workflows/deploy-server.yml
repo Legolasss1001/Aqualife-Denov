@@ -1,0 +1,283 @@
+name: Serverga joylash
+
+# Saytning nusxasini o'z serverimizga (Hetzner, Ubuntu 26.04) joylaydi: https://server.akvalife.uz.
+# main yangilanganda, «Avtomatik Merj»dan keyin (workflow_dispatch) va qo'lda (Run workflow) ishlaydi.
+# Jonli sayt (akvalife.uz, hosting) va undagi Telegram bot bunga bog'liq emas.
+#
+# Qadamlar: testlar → ruscha sahifalar → kodni serverga yuborish (.git va keraksiz fayllarsiz) →
+# server/sozlash.sh → npm ci (faqat kerakli paketlar) → xizmatni qayta ishga tushirish →
+# https://server.akvalife.uz, /ru/ va menyu ochilishini tekshirish → Telegram.
+#
+# Sirlar (GitHub → Settings → Secrets and variables → Actions):
+#   SERVER_HOST    — serverning IP manzili (bo'lmasa workflow yiqilmaydi, faqat ogohlantiradi);
+#   SERVER_SSH_KEY — SSH yopiq kaliti (ochiq qismi serverdagi ~/.ssh/authorized_keys da);
+#   TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID — serverdagi .env ga yoziladi va xabarlar uchun.
+# Variables (ixtiyoriy): SERVER_USER (standart: root), SERVER_URL (standart: https://server.akvalife.uz).
+#
+# O'chirish: Run workflow → «ochirish» maydoniga OCHIRISH — server/ochirish.sh ishga tushadi (bazaning oxirgi
+# nusxasi serverda qoladi). Keyin SERVER_HOST sirini o'chiring, aks holda keyingi o'zgarishda sayt qayta joylanadi.
+#
+# SSH barmoq izi: birinchi ulanishda serverning kaliti server/known_hosts ga yozilib main'ga saqlanadi
+# (IP manzilsiz, «akvalife-server» nomi bilan); keyingi safar shu bilan tekshiriladi — mos kelmasa, ulanilmaydi.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: PR raqami (Avtomatik Merj to'ldiradi)
+        required: false
+        default: ''
+      ochirish:
+        description: "Serverdagi saytni butunlay o'chirish uchun OCHIRISH deb yozing (bo'sh — oddiy joylash)"
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-server
+  cancel-in-progress: false
+
+env:
+  SERVER_URL: ${{ vars.SERVER_URL || 'https://server.akvalife.uz' }}
+  SERVER_USER: ${{ vars.SERVER_USER || 'root' }}
+
+jobs:
+  joylash:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Server sirlari bormi
+        id: bor
+        env:
+          HOST: ${{ secrets.SERVER_HOST }}
+          KEY: ${{ secrets.SERVER_SSH_KEY }}
+          OCHIRISH: ${{ inputs.ochirish }}
+        run: |
+          if [ -z "$HOST" ] || [ -z "$KEY" ]; then
+            echo "::warning::SERVER_HOST yoki SERVER_SSH_KEY GitHub Secrets'da yo'q — serverga joylanmadi."
+            echo "bor=false" >> "$GITHUB_OUTPUT"
+          elif [ "$OCHIRISH" = "OCHIRISH" ]; then
+            echo "Serverdagi sayt o'chiriladi (ochirish=OCHIRISH)."
+            echo "bor=true" >> "$GITHUB_OUTPUT"
+            echo "amal=ochirish" >> "$GITHUB_OUTPUT"
+          elif [ -n "$OCHIRISH" ]; then
+            echo "::error::«ochirish» maydoniga aynan OCHIRISH deb yozing (yoki bo'sh qoldiring)."
+            exit 1
+          else
+            echo "bor=true" >> "$GITHUB_OUTPUT"
+            echo "amal=joylash" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Har doim main'ning eng oxirgi holati joylanadi.
+      - name: Kodni olish
+        if: steps.bor.outputs.bor == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v4
+        if: steps.bor.outputs.bor == 'true'
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Testlar
+        id: testlar
+        if: steps.bor.outputs.amal == 'joylash'
+        run: |
+          npm ci --no-audit --no-fund
+          npm test
+
+      - name: Ruscha sahifalar
+        id: ruscha
+        if: steps.bor.outputs.amal == 'joylash'
+        run: node scripts/ru.js --check
+
+      - name: O'zgarish haqida
+        id: info
+        if: steps.bor.outputs.bor == 'true'
+        env:
+          PR: ${{ inputs.pr }}
+          SERVER: ${{ github.server_url }}
+          REPO: ${{ github.repository }}
+        run: |
+          SHA=$(git rev-parse HEAD)
+          echo "nomi=$(git log -1 --format=%s | tr -d '\r')" >> "$GITHUB_OUTPUT"
+          if [[ "$PR" =~ ^[0-9]+$ ]]; then
+            echo "havola=$SERVER/$REPO/pull/$PR" >> "$GITHUB_OUTPUT"
+          else
+            echo "havola=$SERVER/$REPO/commit/$SHA" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: SSH ulanish va barmoq izi
+        id: ssh
+        if: steps.bor.outputs.bor == 'true'
+        env:
+          HOST: ${{ secrets.SERVER_HOST }}
+          KEY: ${{ secrets.SERVER_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$KEY" | tr -d '\r' > ~/.ssh/akvalife
+          chmod 600 ~/.ssh/akvalife
+          ssh-keygen -y -f ~/.ssh/akvalife >/dev/null || { echo "::error::SERVER_SSH_KEY yopiq kalit emas yoki parol bilan himoyalangan"; exit 1; }
+          if [ -s server/known_hosts ]; then
+            cp server/known_hosts ~/.ssh/akvalife_known_hosts
+            echo "yangi=false" >> "$GITHUB_OUTPUT"
+            echo "Barmoq izi saqlangan — tekshiriladi:"
+          else
+            # Birinchi ulanish: kalitni olib saqlaymiz (IP o'rniga «akvalife-server» nomi bilan).
+            ssh-keyscan -T 20 -t ed25519,ecdsa,rsa "$HOST" 2>/dev/null | grep -v '^#' \
+              | awk '{print "akvalife-server", $2, $3}' | sort -u > ~/.ssh/akvalife_known_hosts
+            [ -s ~/.ssh/akvalife_known_hosts ] || { echo "::error::Serverga ulanib bo'lmadi (ssh-keyscan)"; exit 1; }
+            echo "yangi=true" >> "$GITHUB_OUTPUT"
+            echo "Birinchi ulanish — barmoq izi saqlanadi:"
+          fi
+          ssh-keygen -lf ~/.ssh/akvalife_known_hosts | awk '{print "  " $2, $4}'
+          cat > ~/.ssh/config <<EOF
+          Host akvalife
+            HostName $HOST
+            User $SERVER_USER
+            IdentityFile ~/.ssh/akvalife
+            IdentitiesOnly yes
+            HostKeyAlias akvalife-server
+            UserKnownHostsFile ~/.ssh/akvalife_known_hosts
+            StrictHostKeyChecking yes
+            BatchMode yes
+            ConnectTimeout 20
+            ServerAliveInterval 15
+            ServerAliveCountMax 8
+            LogLevel ERROR
+          EOF
+          chmod 600 ~/.ssh/config
+          if ! ssh akvalife true; then
+            echo "::error::SSH ulanish ishlamadi: kalit mos emas yoki serverning barmoq izi o'zgargan (server qayta o'rnatilgan bo'lsa, server/known_hosts ni o'chiring)."
+            exit 1
+          fi
+          echo "✓ SSH ulanish va barmoq izi joyida"
+
+      - name: Barmoq izini saqlash (server/known_hosts)
+        if: steps.ssh.outputs.yangi == 'true'
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          cp ~/.ssh/akvalife_known_hosts server/known_hosts
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add server/known_hosts
+          git commit -m "Server SSH barmoq izi saqlandi (server/known_hosts)"
+          for i in 1 2 3 4; do
+            if git push origin HEAD:main; then echo "✓ saqlandi"; exit 0; fi
+            sleep $((i * 5))
+            git pull --rebase origin main
+          done
+          echo "::warning::Barmoq izini main'ga saqlab bo'lmadi — keyingi joylashda qayta olinadi."
+
+      - name: Kodni serverga yuborish
+        id: yuborish
+        if: steps.bor.outputs.amal == 'joylash'
+        run: |
+          set -euo pipefail
+          # Faqat git'dagi fayllar: .git, testlar, workflow'lar va hujjatlar yuborilmaydi.
+          git archive --format=tar.gz HEAD -- . \
+            ':(exclude).github' ':(exclude).gitignore' ':(exclude)test' ':(exclude)scripts' \
+            ':(exclude)supabase' ':(exclude)netlify.toml' ':(exclude)README.md' ':(exclude)CLAUDE.md' \
+            ':(exclude)server/known_hosts' > sayt.tar.gz
+          echo "Arxiv: $(du -h sayt.tar.gz | cut -f1), $(tar -tzf sayt.tar.gz | grep -vc '/$') ta fayl"
+          ssh akvalife 'set -e; D="$HOME/akvalife-joylash"; rm -rf "$D"; mkdir -m 700 "$D"; tar -xzf - -C "$D"' < sayt.tar.gz
+          rm -f sayt.tar.gz
+
+      - name: Serverni sozlash (sozlash.sh)
+        id: sozlash
+        if: steps.bor.outputs.amal == 'joylash'
+        env:
+          TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TG_CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          # Telegram kalitlari buyruq qatorida emas, SSH orqali kirishga (stdin) beriladi.
+          printf '%s\n%s\n' "$TG_TOKEN" "$TG_CHAT" \
+            | ssh akvalife 'S=""; [ "$(id -u)" = 0 ] || S="sudo -n"; $S env GITHUB_ACTIONS=true bash "$HOME/akvalife-joylash/server/sozlash.sh"'
+
+      - name: Paketlar (npm ci)
+        id: npm
+        if: steps.bor.outputs.amal == 'joylash'
+        run: |
+          ssh akvalife 'S=""; [ "$(id -u)" = 0 ] || S="sudo -n"; $S env GITHUB_ACTIONS=true bash "$HOME/akvalife-joylash/server/joylash.sh" tayyorla "$HOME/akvalife-joylash"'
+
+      - name: Xizmatni qayta ishga tushirish
+        id: xizmat
+        if: steps.bor.outputs.amal == 'joylash'
+        run: |
+          ssh akvalife 'S=""; [ "$(id -u)" = 0 ] || S="sudo -n"; $S env GITHUB_ACTIONS=true bash "$HOME/akvalife-joylash/server/joylash.sh" almashtir; rm -rf "$HOME/akvalife-joylash"'
+
+      - name: Serverdagi saytni o'chirish (ochirish.sh)
+        id: ochirish
+        if: steps.bor.outputs.amal == 'ochirish'
+        run: |
+          ssh akvalife 'S=""; [ "$(id -u)" = 0 ] || S="sudo -n"; $S bash -s' < server/ochirish.sh
+
+      - name: "Telegram: 🗑 Serverdagi sayt o'chirildi"
+        if: steps.ochirish.outcome == 'success'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          node scripts/telegram.js "$(printf '🗑 Serverdagi sayt o‘chirildi\n%s\nEndi GitHub Secrets’dan SERVER_HOST ni o‘chiring, aks holda keyingi o‘zgarishda sayt qayta joylanadi.' "$SERVER_URL")"
+
+      - name: Saytni tekshirish
+        id: tekshir
+        if: steps.bor.outputs.amal == 'joylash'
+        continue-on-error: true
+        run: |
+          # Birinchi joylashda Caddy SSL sertifikatini olayotgan bo'lishi mumkin — 3 daqiqagacha kutamiz.
+          for i in $(seq 1 18); do
+            if curl -fsS -o /dev/null --max-time 10 "$SERVER_URL/"; then break; fi
+            echo "HTTPS hali tayyor emas ($i/18), 10 soniyadan keyin yana..."
+            sleep 10
+          done
+          node scripts/tekshir.js "$SERVER_URL" --toliq
+
+      - name: "Telegram: 🖥 Server yangilandi"
+        if: steps.tekshir.outcome == 'success'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          NOMI: ${{ steps.info.outputs.nomi }}
+          HAVOLA: ${{ steps.info.outputs.havola }}
+        run: |
+          node scripts/telegram.js "$(printf '🖥 Server yangilandi\n%s\n%s\n%s' "$NOMI" "$SERVER_URL" "$HAVOLA")"
+
+      - name: "Telegram: ❌ Serverga joylash ishlamadi"
+        if: steps.bor.outputs.bor == 'true' && (failure() || steps.tekshir.outcome == 'failure')
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          NOMI: ${{ steps.info.outputs.nomi }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TESTLAR: ${{ steps.testlar.outcome }}
+          RUSCHA: ${{ steps.ruscha.outcome }}
+          SSH: ${{ steps.ssh.outcome }}
+          YUBORISH: ${{ steps.yuborish.outcome }}
+          SOZLASH: ${{ steps.sozlash.outcome }}
+          NPM: ${{ steps.npm.outcome }}
+          XIZMAT: ${{ steps.xizmat.outcome }}
+          OCHIRISH: ${{ steps.ochirish.outcome }}
+          TEKSHIR: ${{ steps.tekshir.outcome }}
+          TEKSHIR_SABAB: ${{ steps.tekshir.outputs.sabab }}
+        run: |
+          if   [ "$TESTLAR" = failure ];  then SABAB="testlar o‘tmadi"
+          elif [ "$RUSCHA" = failure ];   then SABAB="ruscha sahifalar tekshiruvi o‘tmadi"
+          elif [ "$SSH" = failure ];      then SABAB="serverga SSH orqali ulanib bo‘lmadi (kalit yoki barmoq izi)"
+          elif [ "$YUBORISH" = failure ]; then SABAB="kodni serverga yuborib bo‘lmadi"
+          elif [ "$SOZLASH" = failure ];  then SABAB="server/sozlash.sh xato bilan tugadi"
+          elif [ "$NPM" = failure ];      then SABAB="npm ci xato bilan tugadi"
+          elif [ "$XIZMAT" = failure ];   then SABAB="sayt xizmati ishga tushmadi (avvalgi versiya qaytarilgan bo‘lishi mumkin)"
+          elif [ "$OCHIRISH" = failure ]; then SABAB="server/ochirish.sh xato bilan tugadi"
+          elif [ "$TEKSHIR" = failure ];  then SABAB="$SERVER_URL tekshiruvdan o‘tmadi: $TEKSHIR_SABAB"
+          else SABAB="noma’lum xato"; fi
+          node scripts/telegram.js "$(printf '❌ Serverga joylash ishlamadi\nO‘zgarish: %s\nSabab: %s\n%s' "$NOMI" "$SABAB" "$RUN")"
+          [ "$TEKSHIR" != failure ] || { echo "::error::$SABAB"; exit 1; }
