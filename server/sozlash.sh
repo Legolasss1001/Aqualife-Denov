@@ -463,10 +463,13 @@ qadam_xizmat() {
   local node
   node="$(sed -n 's/^AKVALIFE_NODE=//p' "$SOZLAMA/node.env")"
   [ -x "$node" ] || xato "Node.js topilmadi: $node"
-  # Port band bo'lsa (bizdan boshqa dastur) — xabar beramiz.
-  if ss -Hltnp "sport = :$PORT" 2>/dev/null | grep -v '"node"' | topil .; then
-    xato "$PORT-port boshqa dastur tomonidan band"
-  fi
+  # Port band bo'lsa (bizdan boshqa dastur) — xabar beramiz. Tinglayotgan jarayon «akvalife» xizmatiniki
+  # ekanini cgroup bo'yicha aniqlaymiz (jarayon nomi Node.js versiyasiga qarab har xil bo'ladi).
+  local pid
+  for pid in $(ss -Hltnp "sport = :$PORT" 2>/dev/null | grep -o 'pid=[0-9]*' | cut -d= -f2 | sort -u); do
+    grep -F "/$ILOVA.service" "/proc/$pid/cgroup" >/dev/null 2>&1 \
+      || xato "$PORT-port boshqa dastur tomonidan band (pid $pid)"
+  done
   if yoz "/etc/systemd/system/$ILOVA.service" 644 root:root <<EOF; then
 $BELGI
 [Unit]

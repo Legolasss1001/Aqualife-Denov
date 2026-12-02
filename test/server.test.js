@@ -205,6 +205,11 @@ test('sozlash.sh: systemd xizmati «akvalife» — o‘zi qayta ishga tushadi, s
   }
 });
 
+test('sozlash.sh: port tekshiruvi o‘z xizmatimizni (cgroup bo‘yicha) «band» demaydi', () => {
+  assert.ok(SOZLASH.includes('"/$ILOVA.service" "/proc/$pid/cgroup"'));
+  assert.doesNotMatch(SOZLASH, /grep -v '"node"'/, 'jarayon nomi bo‘yicha emas (Node.js 24 da nom boshqacha)');
+});
+
 test('sozlash.sh: Caddy — server.akvalife.uz, X-Robots-Tag: noindex, avtomatik SSL', () => {
   const s = SOZLASH;
   assert.match(s, /^DOMEN="\$\{DOMEN:-server\.akvalife\.uz\}"$/m);
